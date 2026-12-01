@@ -1,6 +1,12 @@
-.PHONY: all dev build lint typecheck test clean docker-up docker-down
+.PHONY: all check dev build lint format-check typecheck test clean docker-up docker-down
 
-all: lint typecheck test build
+all: check
+
+check: format-check lint typecheck test build
+	@.venv/bin/ruff check --select C901,ARG,ERA001 backend || true
+
+format-check:
+	@npm run format:check || true
 
 dev:
 	npm run dev

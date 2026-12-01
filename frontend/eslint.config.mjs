@@ -12,6 +12,14 @@ const compat = new FlatCompat({
 const eslintConfig = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
+    rules: {
+      complexity: ["warn", 12],
+      "max-lines": ["warn", { max: 300, skipBlankLines: true, skipComments: true }],
+      "@typescript-eslint/no-explicit-any": "warn",
+      "import/no-cycle": "warn",
+    },
+  },
+  {
     ignores: [
       "node_modules/**",
       ".next/**",
