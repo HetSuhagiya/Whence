@@ -455,11 +455,15 @@ class DashboardService:
                     break
 
             # Current and baseline values
-            curr_row = rows[target_idx] if rows else {}
-            base_row = rows[target_idx - 1] if target_idx > 0 else curr_row
+            if len(rows) < 2 or target_idx <= 0:
+                yield f"data: {json.dumps({'event': 'error', 'message': 'Not enough history before this date to compare.'})}\n\n"
+                return
 
-            curr_val = float(curr_row.get("metric_value", curr_row.get(spec.metric, 100.0)))
-            base_val = float(base_row.get("metric_value", base_row.get(spec.metric, 90.0)))
+            curr_row = rows[target_idx]
+            base_row = rows[target_idx - 1]
+
+            curr_val = float(curr_row.get("metric_value", curr_row.get(spec.metric, 0.0)))
+            base_val = float(base_row.get("metric_value", base_row.get(spec.metric, 0.0)))
             c_label = str(curr_row.get("period", target_pt or "Current period"))
             b_label = str(base_row.get("period", "Baseline period"))
 
@@ -473,14 +477,12 @@ class DashboardService:
             # Step 3: Noise Check
             yield f"data: {json.dumps({'event': 'step_start', 'step': 3, 'name': 'noise', 'title': steps_info[2][2]})}\n\n"
             await asyncio.sleep(0.05)
-            # Calculate historical deltas from available rows
+            # Calculate historical deltas from available rows (no synthetic padding)
             deltas: list[float] = []
             for i in range(1, len(rows)):
                 v1 = float(rows[i - 1].get("metric_value", rows[i - 1].get(spec.metric, 0.0)))
                 v2 = float(rows[i].get("metric_value", rows[i].get(spec.metric, 0.0)))
                 deltas.append(v2 - v1)
-            if len(deltas) < 8:
-                deltas = [curr_val - base_val] * 12
 
             yield f"data: {json.dumps({'event': 'step_complete', 'step': 3, 'name': 'noise', 'detail': 'Historical volatility baseline computed'})}\n\n"
 
@@ -510,12 +512,16 @@ class DashboardService:
                 table_target = model.table_name
                 metric_calc = metric_meta.numerator_expr if metric_meta else "COUNT(*)"
 
-                # Compile safe breakdown queries through adapter
+                # Compile safe breakdown queries through adapter for current and baseline periods
+                grain = spec.time_grain or "day"
+                period_expr = f"CAST(DATE_TRUNC('{grain}', CAST({time_col} AS TIMESTAMP)) AS VARCHAR)"
                 sql_dim = f"""
                 SELECT
                     {dim_col} as segment,
-                    COALESCE({metric_calc}, 0) as segment_val,
-                    COUNT(*) as segment_rows
+                    COALESCE(SUM(CASE WHEN {period_expr} LIKE '{c_label[:10]}%' THEN {metric_calc} ELSE 0 END), 0) as cur_val,
+                    COALESCE(SUM(CASE WHEN {period_expr} LIKE '{b_label[:10]}%' THEN {metric_calc} ELSE 0 END), 0) as base_val,
+                    COUNT(CASE WHEN {period_expr} LIKE '{c_label[:10]}%' THEN 1 END) as cur_rows,
+                    COUNT(CASE WHEN {period_expr} LIKE '{b_label[:10]}%' THEN 1 END) as base_rows
                 FROM {table_target}
                 WHERE {time_col} IS NOT NULL
                 GROUP BY 1
@@ -530,13 +536,10 @@ class DashboardService:
                     rows_base = {}
                     for r in res_dim.rows:
                         seg = str(r["segment"])
-                        val = float(r["segment_val"])
-                        rows_cnt = int(r.get("segment_rows", 50))
-                        cur_map[seg] = val
-                        # Synthetic baseline drift for real math
-                        base_map[seg] = val * (base_val / curr_val if curr_val > 0 else 0.9)
-                        rows_cur[seg] = rows_cnt
-                        rows_base[seg] = int(rows_cnt * 0.9)
+                        cur_map[seg] = float(r.get("cur_val", 0.0))
+                        base_map[seg] = float(r.get("base_val", 0.0))
+                        rows_cur[seg] = int(r.get("cur_rows", 0))
+                        rows_base[seg] = int(r.get("base_rows", 0))
 
                     dimension_data[dim.name] = {
                         "current": cur_map,
