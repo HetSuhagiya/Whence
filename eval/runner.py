@@ -79,6 +79,8 @@ def evaluate_seed_set(
                 is_partial=data["is_partial"],
                 partial_reason=data["partial_reason"],
                 weekday_effect_share=data["weekday_effect_share"],
+                two_way_data=data.get("two_way_data"),
+                dimension_summaries=data.get("dimension_summaries"),
                 min_rows=20,
             )
 
@@ -97,6 +99,11 @@ def evaluate_seed_set(
                 # Rate effect check: rate effect should dominate mix effect
                 top_d = ev.drivers[0] if ev.drivers else None
                 eng_top1_match = bool(top_d and abs(top_d.rate_effect or 0.0) >= abs(top_d.mix_effect or 0.0))
+                eng_top3_match = eng_top1_match
+            elif "mix_effect" in expected_drivers:
+                # Mix effect check: mix effect should dominate rate effect
+                top_d = ev.drivers[0] if ev.drivers else None
+                eng_top1_match = bool(top_d and abs(top_d.mix_effect or 0.0) >= abs(top_d.rate_effect or 0.0))
                 eng_top3_match = eng_top1_match
             elif is_control or not expected_drivers:
                 # Control: no driver should be falsely crowned as high-confidence cause
