@@ -466,6 +466,12 @@ def step_compute_confidence(
             f"Top segment '{top_driver.segment_value}' has low sample support (< min rows).",
         )
 
+    if noise_result.history_periods_count < 8:
+        return (
+            "Medium",
+            "Not enough history to judge normal variation (fewer than 8 periods); confidence capped at Medium.",
+        )
+
     # High triggers
     top_share = top_driver.share_of_change if top_driver else 0.0
     drill_share = top_drill.share_of_change if top_drill else 0.0
