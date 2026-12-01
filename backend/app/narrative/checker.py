@@ -249,7 +249,15 @@ class NumberChecker:
             else:
                 for sent in sentences:
                     sw = set(re.findall(r"\b[a-zA-Z]+\b", sent.lower()))
-                    if (metric_word in sent.lower() or "overall" in sent.lower() or "total" in sent.lower()) and (sw & pos_words) and not (sw & neg_words):
+                    if (
+                        (
+                            metric_word in sent.lower()
+                            or "overall" in sent.lower()
+                            or "total" in sent.lower()
+                        )
+                        and (sw & pos_words)
+                        and not (sw & neg_words)
+                    ):
                         errors.append(
                             f"Directional mismatch: narrative claims {evidence.metric_name} rose/increased, but Evidence delta is negative ({evidence.delta})."
                         )
@@ -262,7 +270,15 @@ class NumberChecker:
             else:
                 for sent in sentences:
                     sw = set(re.findall(r"\b[a-zA-Z]+\b", sent.lower()))
-                    if (metric_word in sent.lower() or "overall" in sent.lower() or "total" in sent.lower()) and (sw & neg_words) and not (sw & pos_words):
+                    if (
+                        (
+                            metric_word in sent.lower()
+                            or "overall" in sent.lower()
+                            or "total" in sent.lower()
+                        )
+                        and (sw & neg_words)
+                        and not (sw & pos_words)
+                    ):
                         errors.append(
                             f"Directional mismatch: narrative claims {evidence.metric_name} fell/decreased, but Evidence delta is positive ({evidence.delta})."
                         )

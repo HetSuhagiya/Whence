@@ -243,12 +243,15 @@ class ExplainEngine:
         ruled_out_dimensions = [
             dim
             for dim, share in dimension_shares.items()
-            if share < 0.15 and not any(c.share_of_change >= 0.15 for c in dimension_waterfalls.get(dim, []))
+            if share < 0.15
+            and not any(c.share_of_change >= 0.15 for c in dimension_waterfalls.get(dim, []))
         ]
 
         is_broad_rise = False
         if total_delta > 0 and len(drivers) >= 3:
-            lifts = [segment_lift.get(d.dimension, {}).get(d.segment_value, 1.0) for d in drivers[:5]]
+            lifts = [
+                segment_lift.get(d.dimension, {}).get(d.segment_value, 1.0) for d in drivers[:5]
+            ]
             if lifts and all(0.70 <= lift_val <= 1.30 for lift_val in lifts):
                 is_broad_rise = True
 
@@ -258,18 +261,26 @@ class ExplainEngine:
                 d_val = float(item.get("current_value", item.get("value", 0.0)))
                 b_val = float(item.get("baseline_value", 0.0))
                 delta_val = float(item.get("delta", d_val - b_val))
-                soc = float(item.get("share_of_change", (delta_val / total_delta) if abs(total_delta) > 1e-9 else 0.0))
-                timing_strip.append({
-                    "date": str(item.get("date", "")),
-                    "label": str(item.get("label", item.get("date", ""))),
-                    "current_value": round(d_val, 2),
-                    "baseline_value": round(b_val, 2),
-                    "delta": round(delta_val, 2),
-                    "share_of_change": round(soc, 4),
-                })
+                soc = float(
+                    item.get(
+                        "share_of_change",
+                        (delta_val / total_delta) if abs(total_delta) > 1e-9 else 0.0,
+                    )
+                )
+                timing_strip.append(
+                    {
+                        "date": str(item.get("date", "")),
+                        "label": str(item.get("label", item.get("date", ""))),
+                        "current_value": round(d_val, 2),
+                        "baseline_value": round(b_val, 2),
+                        "delta": round(delta_val, 2),
+                        "share_of_change": round(soc, 4),
+                    }
+                )
         else:
             try:
                 from datetime import datetime, timedelta
+
                 d_start = datetime.strptime(current_start[:10], "%Y-%m-%d")
                 d_end = datetime.strptime(current_end[:10], "%Y-%m-%d")
                 num_days = (d_end - d_start).days + 1
@@ -281,19 +292,26 @@ class ExplainEngine:
                         day_val = current_value / num_days
                         b_day_val = baseline_value / num_days
                         day_delta = day_val - b_day_val
-                        soc = (day_delta / total_delta) if abs(total_delta) > 1e-9 else (1.0 / num_days)
-                        timing_strip.append({
-                            "date": day_str,
-                            "label": lbl,
-                            "current_value": round(day_val, 2),
-                            "baseline_value": round(b_day_val, 2),
-                            "delta": round(day_delta, 2),
-                            "share_of_change": round(soc, 4),
-                        })
+                        soc = (
+                            (day_delta / total_delta)
+                            if abs(total_delta) > 1e-9
+                            else (1.0 / num_days)
+                        )
+                        timing_strip.append(
+                            {
+                                "date": day_str,
+                                "label": lbl,
+                                "current_value": round(day_val, 2),
+                                "baseline_value": round(b_day_val, 2),
+                                "delta": round(day_delta, 2),
+                                "share_of_change": round(soc, 4),
+                            }
+                        )
             except Exception:
                 timing_strip = []
 
         if timing_strip:
+
             def _to_float(v: Any) -> float:
                 try:
                     return float(v)
@@ -307,7 +325,9 @@ class ExplainEngine:
                 peak_pct = int(round(peak_share * 100))
                 timing_summary = f"{peak_pct}% of the change was concentrated on {peak_lbl}"
             elif len(timing_strip) > 1:
-                timing_summary = f"Change was distributed relatively evenly across {len(timing_strip)} periods"
+                timing_summary = (
+                    f"Change was distributed relatively evenly across {len(timing_strip)} periods"
+                )
             else:
                 timing_summary = f"100% of the change was concentrated on {peak_lbl}"
         else:
@@ -323,16 +343,18 @@ class ExplainEngine:
             delta_val = d.contribution_amount
             pct = round(((c_val - b_val) / b_val * 100.0) if abs(b_val) > 1e-6 else 0.0, 1)
             lift_val = segment_lift.get(d.dimension, {}).get(d.segment_value, 1.0)
-            segment_comparison_table.append({
-                "dimension": d.dimension,
-                "segment": d.segment_value,
-                "baseline_value": round(b_val, 2),
-                "current_value": round(c_val, 2),
-                "delta": round(delta_val, 2),
-                "percent_change": pct,
-                "share_of_change": round(d.share_of_change * 100.0, 1),
-                "lift": lift_val,
-            })
+            segment_comparison_table.append(
+                {
+                    "dimension": d.dimension,
+                    "segment": d.segment_value,
+                    "baseline_value": round(b_val, 2),
+                    "current_value": round(c_val, 2),
+                    "delta": round(delta_val, 2),
+                    "percent_change": pct,
+                    "share_of_change": round(d.share_of_change * 100.0, 1),
+                    "lift": lift_val,
+                }
+            )
 
         ratio_decomposition = None
         if metric_type == "ratio" and dimension_data:
@@ -342,12 +364,18 @@ class ExplainEngine:
             c_den = ddata.get("current_den") or ddata.get("rows_current", {})
             tot_b_den = sum(b_den.values())
             tot_c_den = sum(c_den.values())
-            vol_effect = round(((tot_c_den - tot_b_den) / tot_b_den * 100.0) if tot_b_den > 0 else 0.0, 1)
+            vol_effect = round(
+                ((tot_c_den - tot_b_den) / tot_b_den * 100.0) if tot_b_den > 0 else 0.0, 1
+            )
             dim_drivers = dimension_waterfalls.get(prim_dim, [])
             rate_effect = sum(d.rate_effect or 0.0 for d in dim_drivers)
             mix_effect = sum(d.mix_effect or 0.0 for d in dim_drivers)
-            mix_share = round((mix_effect / total_delta * 100.0) if abs(total_delta) > 1e-6 else 0.0, 1)
-            rate_share = round((rate_effect / total_delta * 100.0) if abs(total_delta) > 1e-6 else 0.0, 1)
+            mix_share = round(
+                (mix_effect / total_delta * 100.0) if abs(total_delta) > 1e-6 else 0.0, 1
+            )
+            rate_share = round(
+                (rate_effect / total_delta * 100.0) if abs(total_delta) > 1e-6 else 0.0, 1
+            )
             plain_summary = (
                 f"Volume effect: overall volume shifted by {vol_effect:+.1f}%. "
                 f"Mix effect ({mix_share:+.1f}% of ratio change): shift in composition across {prim_dim}. "
@@ -369,14 +397,18 @@ class ExplainEngine:
                 "category": "completeness",
                 "status": "pass" if is_complete else "warning",
                 "score": 100 if is_complete else 50,
-                "description": "Current period data is complete with no reporting lag detected." if is_complete else (partial_reason or "Reporting lag or partial data window detected."),
+                "description": "Current period data is complete with no reporting lag detected."
+                if is_complete
+                else (partial_reason or "Reporting lag or partial data window detected."),
             },
             {
                 "name": "Volatility & Noise",
                 "category": "volatility",
                 "status": "pass" if noise_res.is_outside_normal_range else "warning",
                 "score": 100 if noise_res.is_outside_normal_range else 40,
-                "description": f"Delta is outside normal historical volatility ({noise_res.rank_summary}, z={noise_res.z_score:.2f})." if noise_res.is_outside_normal_range else f"Delta is within normal historical volatility ({noise_res.rank_summary}, z={noise_res.z_score:.2f}).",
+                "description": f"Delta is outside normal historical volatility ({noise_res.rank_summary}, z={noise_res.z_score:.2f})."
+                if noise_res.is_outside_normal_range
+                else f"Delta is within normal historical volatility ({noise_res.rank_summary}, z={noise_res.z_score:.2f}).",
             },
             {
                 "name": "Seasonality & Cycles",
@@ -388,24 +420,42 @@ class ExplainEngine:
             {
                 "name": "Data Quality Anomalies",
                 "category": "data_quality",
-                "status": "fail" if any(i.severity == "high" for i in dq_issues) else ("warning" if dq_issues else "pass"),
-                "score": 20 if any(i.severity == "high" for i in dq_issues) else (60 if dq_issues else 100),
-                "description": "; ".join(i.description for i in dq_issues) if dq_issues else "No zero drops, null spikes, or duplicate loads detected.",
+                "status": "fail"
+                if any(i.severity == "high" for i in dq_issues)
+                else ("warning" if dq_issues else "pass"),
+                "score": 20
+                if any(i.severity == "high" for i in dq_issues)
+                else (60 if dq_issues else 100),
+                "description": "; ".join(i.description for i in dq_issues)
+                if dq_issues
+                else "No zero drops, null spikes, or duplicate loads detected.",
             },
         ]
 
         next_inquiries = []
         if top_driver:
-            next_inquiries.append(f"Did marketing promotions, pricing updates, or inventory shifts occur for '{top_driver.segment_value}' in {top_driver.dimension}?")
+            next_inquiries.append(
+                f"Did marketing promotions, pricing updates, or inventory shifts occur for '{top_driver.segment_value}' in {top_driver.dimension}?"
+            )
         if timing_summary and ("concentrated" in timing_summary or "%" in timing_summary):
-            peak_text = timing_summary.split("on ")[-1] if "on " in timing_summary else "the peak day"
-            next_inquiries.append(f"What operational campaigns, scheduled releases, or external events occurred on {peak_text}?")
+            peak_text = (
+                timing_summary.split("on ")[-1] if "on " in timing_summary else "the peak day"
+            )
+            next_inquiries.append(
+                f"What operational campaigns, scheduled releases, or external events occurred on {peak_text}?"
+            )
         if ratio_decomposition and abs(float(ratio_decomposition.get("mix_share", 0.0))) > 20:
-            next_inquiries.append("Did user acquisition sources or checkout funnel incentives shift customer mix toward different segments?")
+            next_inquiries.append(
+                "Did user acquisition sources or checkout funnel incentives shift customer mix toward different segments?"
+            )
         if ruled_out_dimensions:
-            next_inquiries.append(f"Could macroeconomic or seasonality factors outside ruled-out dimensions ({', '.join(ruled_out_dimensions)}) explain remaining variance?")
+            next_inquiries.append(
+                f"Could macroeconomic or seasonality factors outside ruled-out dimensions ({', '.join(ruled_out_dimensions)}) explain remaining variance?"
+            )
         while len(next_inquiries) < 2:
-            next_inquiries.append(f"Were tracking instruments or schema migrations deployed around {c_win.get('start', 'the current period')}?")
+            next_inquiries.append(
+                f"Were tracking instruments or schema migrations deployed around {c_win.get('start', 'the current period')}?"
+            )
         next_inquiries = next_inquiries[:4]
 
         # 10. Assemble Evidence

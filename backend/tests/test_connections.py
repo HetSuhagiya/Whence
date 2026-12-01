@@ -537,5 +537,3 @@ def test_semantic_service_adapter_self_heals_location_from_sources(
     adapter = semantic_service.get_adapter_for_connection(conn.id)
     assert adapter.location == "europe-west2"
     assert service.get_connection(conn.id).location == "europe-west2"
-
-

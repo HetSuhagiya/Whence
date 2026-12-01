@@ -17,13 +17,55 @@ def test_single_day_spike_timing_concentrated() -> None:
     }
 
     timing_data = [
-        {"date": "2023-11-20", "label": "Mon 20 Nov", "current_value": 300.0, "baseline_value": 280.0, "delta": 20.0},
-        {"date": "2023-11-21", "label": "Tue 21 Nov", "current_value": 310.0, "baseline_value": 290.0, "delta": 20.0},
-        {"date": "2023-11-22", "label": "Wed 22 Nov", "current_value": 320.0, "baseline_value": 300.0, "delta": 20.0},
-        {"date": "2023-11-23", "label": "Thu 23 Nov", "current_value": 310.0, "baseline_value": 300.0, "delta": 10.0},
-        {"date": "2023-11-24", "label": "Fri 24 Nov", "current_value": 4150.0, "baseline_value": 350.0, "delta": 3800.0},
-        {"date": "2023-11-25", "label": "Sat 25 Nov", "current_value": 310.0, "baseline_value": 240.0, "delta": 70.0},
-        {"date": "2023-11-26", "label": "Sun 26 Nov", "current_value": 300.0, "baseline_value": 240.0, "delta": 60.0},
+        {
+            "date": "2023-11-20",
+            "label": "Mon 20 Nov",
+            "current_value": 300.0,
+            "baseline_value": 280.0,
+            "delta": 20.0,
+        },
+        {
+            "date": "2023-11-21",
+            "label": "Tue 21 Nov",
+            "current_value": 310.0,
+            "baseline_value": 290.0,
+            "delta": 20.0,
+        },
+        {
+            "date": "2023-11-22",
+            "label": "Wed 22 Nov",
+            "current_value": 320.0,
+            "baseline_value": 300.0,
+            "delta": 20.0,
+        },
+        {
+            "date": "2023-11-23",
+            "label": "Thu 23 Nov",
+            "current_value": 310.0,
+            "baseline_value": 300.0,
+            "delta": 10.0,
+        },
+        {
+            "date": "2023-11-24",
+            "label": "Fri 24 Nov",
+            "current_value": 4150.0,
+            "baseline_value": 350.0,
+            "delta": 3800.0,
+        },
+        {
+            "date": "2023-11-25",
+            "label": "Sat 25 Nov",
+            "current_value": 310.0,
+            "baseline_value": 240.0,
+            "delta": 70.0,
+        },
+        {
+            "date": "2023-11-26",
+            "label": "Sun 26 Nov",
+            "current_value": 300.0,
+            "baseline_value": 240.0,
+            "delta": 60.0,
+        },
     ]
 
     ev = engine.run_from_data(
