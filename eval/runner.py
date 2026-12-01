@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from app.explain.engine import ExplainEngine
+from app.explain.inputs import build_explain_inputs
 from eval.baseline import NaiveBaseline
 from eval.generator import generate_scenario_data
 
@@ -63,8 +64,8 @@ def evaluate_seed_set(
 
             data = generate_scenario_data(sc, seed=seed)
 
-            # 1. Run Explain Engine
-            ev = engine.run_from_data(
+            # 1. Run Explain Engine via shared build_explain_inputs
+            inputs = build_explain_inputs(
                 metric_name=sc["metric"],
                 metric_type=sc["metric_type"],
                 time_grain="week",
@@ -83,6 +84,7 @@ def evaluate_seed_set(
                 dimension_summaries=data.get("dimension_summaries"),
                 min_rows=20,
             )
+            ev = engine.run_from_data(**inputs.model_dump())
 
             # 2. Run Naive Baseline
             base_ranked = baseline_model.rank(

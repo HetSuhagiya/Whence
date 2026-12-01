@@ -21,6 +21,7 @@ from app.dashboards.models import (
 from app.dashboards.planner import DashboardPlanner
 from app.db import get_connection_db
 from app.explain.engine import ExplainEngine
+from app.explain.inputs import build_explain_inputs
 from app.narrative.service import narrative_service
 from app.semantic.service import semantic_service
 
@@ -570,8 +571,7 @@ class DashboardService:
             # Step 9: Confidence and Assembly
             yield f"data: {json.dumps({'event': 'step_start', 'step': 9, 'name': 'confidence', 'title': steps_info[8][2]})}\n\n"
 
-            engine = ExplainEngine()
-            evidence = engine.run_from_data(
+            inputs = build_explain_inputs(
                 metric_name=spec.metric,
                 metric_type=metric_type,
                 time_grain=spec.time_grain or "day",
@@ -583,7 +583,10 @@ class DashboardService:
                 current_value=curr_val,
                 dimension_data=dimension_data,
                 history_deltas=deltas,
+                min_rows=10,
             )
+            engine = ExplainEngine()
+            evidence = engine.run_from_data(**inputs.model_dump(), events=[])
 
             yield f"data: {json.dumps({'event': 'step_complete', 'step': 9, 'name': 'confidence', 'detail': f'Confidence scored as {evidence.confidence}'})}\n\n"
 
