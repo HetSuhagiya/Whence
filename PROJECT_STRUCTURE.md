@@ -9,8 +9,13 @@
 ```
 Whence/
 ├── .env.example                 # Blueprint for environment variables
+├── .pre-commit-config.yaml      # Pre-commit hooks (ruff, eslint)
+├── ARCHITECTURE.md              # Module map, layer diagram, and click-to-explain data flow
+├── CONTEXT.md                   # Domain glossary (source, model, dimension, metric, etc.)
+├── CONTRIBUTING.md              # Setup, conventions, checks, and definition of done
+├── STRUCTURE_AUDIT.md           # Read-only audit of codebase size/complexity hot spots
 ├── docker-compose.yml           # Multi-container orchestration (backend + frontend)
-├── Makefile                     # Root development targets (install, test, lint, run)
+├── Makefile                     # Root development targets (check, install, test, lint, run)
 ├── package.json                 # Monorepo command orchestration
 ├── package-lock.json
 ├── README.md                    # Primary project overview, setup guide & CI status
@@ -19,7 +24,9 @@ Whence/
 ├── agents/
 │   └── build_doc.md             # Authoritative product brief and phase specification
 ├── docs/
+│   ├── ENGINEERING_STANDARDS.md # Standing engineering rules and layer boundaries
 │   ├── SDLC.md                  # Section 20 full SDLC definition of ready, done, and release gates
+│   ├── recipes/                 # Step-by-step extension guides (adapters, charts, steps, etc.)
 │   ├── adr/                     # Architectural Decision Records
 │   │   └── 0001-database-migrations.md # ADR on Alembic database migration adoption
 │   └── screenshots/             # Visual verification captures (light & dark mode)
