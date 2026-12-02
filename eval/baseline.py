@@ -23,7 +23,7 @@ class NaiveBaseline:
             if metric_type == "additive":
                 b_vals = ddata.get("baseline_values", {})
                 c_vals = ddata.get("current_values", {})
-                all_keys = set(b_vals.keys()) | set(c_vals.keys())
+                all_keys = sorted(set(b_vals.keys()) | set(c_vals.keys()), key=str)
                 for k in all_keys:
                     deltas[k] = c_vals.get(k, 0.0) - b_vals.get(k, 0.0)
             else:
@@ -31,7 +31,7 @@ class NaiveBaseline:
                 b_den = ddata.get("baseline_den", {})
                 c_num = ddata.get("current_num", {})
                 c_den = ddata.get("current_den", {})
-                all_keys = set(b_den.keys()) | set(c_den.keys())
+                all_keys = sorted(set(b_den.keys()) | set(c_den.keys()), key=str)
                 for k in all_keys:
                     r0 = b_num.get(k, 0.0) / b_den.get(k, 1.0) if b_den.get(k, 0.0) > 0 else 0.0
                     r1 = c_num.get(k, 0.0) / c_den.get(k, 1.0) if c_den.get(k, 0.0) > 0 else 0.0
@@ -51,5 +51,5 @@ class NaiveBaseline:
             return []
 
         # Rank segments in the single highest-variance dimension by absolute delta
-        ranked = sorted(dim_deltas[best_dim].items(), key=lambda kv: abs(kv[1]), reverse=True)
+        ranked = sorted(dim_deltas[best_dim].items(), key=lambda kv: (-abs(kv[1]), str(kv[0])))
         return [k for k, _ in ranked]

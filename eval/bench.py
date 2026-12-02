@@ -63,7 +63,7 @@ def top1_top3(sc: dict[str, Any], ev: Any) -> tuple[bool, bool]:
     return top1, top3
 
 
-def run_one(sc: dict[str, Any], seed: int, engine: ExplainEngine) -> dict[str, Any]:
+def run_one(sc: dict[str, Any], seed: int, engine: ExplainEngine, set_name: str = "release") -> dict[str, Any]:
     data = generate_scenario_data(sc, seed=seed)
     inputs = build_explain_inputs(
         metric_name=sc["metric"],
@@ -92,6 +92,7 @@ def run_one(sc: dict[str, Any], seed: int, engine: ExplainEngine) -> dict[str, A
     names_driver = bool(ev.drivers)
     return {
         "scenario": sc["id"],
+        "set": set_name,
         "seed": seed,
         "kind": kind,
         "effect_size": sc["effect_size"],
@@ -100,6 +101,7 @@ def run_one(sc: dict[str, Any], seed: int, engine: ExplainEngine) -> dict[str, A
         "top1": top1,
         "top3": top3,
         "names_driver": names_driver,
+        "is_broad_based": ev.is_broad_based,
         "top_driver": ev.drivers[0].segment_value if ev.drivers else None,
         "reason": ev.confidence_reason,
         "latency_ms": latency_ms,
@@ -137,6 +139,7 @@ def compute_metrics(runs: list[dict[str, Any]]) -> dict[str, Any]:
     wrong_medium = [r for r in mediums if not _medium_correct(r)]
     controls = [r for r in runs if r["kind"] == "control"]
     noise = [r for r in runs if r["scenario"].endswith("noise_control")]
+    noise_runs_n = len(noise)
     cause_ge20 = [r for r in runs if r["kind"] == "cause" and r["effect_size"] >= 0.20]
     cause_ge10 = [r for r in runs if r["kind"] == "cause" and r["effect_size"] >= 0.10]
     no_driver = [r for r in runs if r["kind"] == "no_single_driver"]
@@ -152,7 +155,8 @@ def compute_metrics(runs: list[dict[str, Any]]) -> dict[str, Any]:
         "high_precision": _rate(len(highs) - len(wrong_high), len(highs)),
         "medium_precision": _rate(len(mediums) - len(wrong_medium), len(mediums)),
         "no_driver_declined": _rate(
-            sum(r["confidence"] == "Low" for r in no_driver), len(no_driver)
+            sum(r["confidence"] == "Low" and r["is_broad_based"] for r in no_driver),
+            len(no_driver),
         ),
         # informational: the engine lists ranked movers even at Low; this counts runs where
         # it listed none (not a target, see ENGINE_SPEC known limitations)
@@ -193,23 +197,49 @@ def per_scenario(runs: list[dict[str, Any]]) -> dict[str, Any]:
     return out
 
 
+MIN_N_EVALUABLE = 30
+
+
 def evaluate_targets(metrics: dict[str, Any]) -> list[dict[str, Any]]:
     rows = []
     for t in TARGETS:
         m = metrics[t["metric"]]
-        if m["n"] == 0:
-            met, observed = False, None
+        min_n = t.get("min_n", MIN_N_EVALUABLE)
+        if m["n"] < min_n:
+            status, observed = "NOT EVALUABLE", m["rate"]
         elif t["kind"] == "max_upper":
             observed = m["wilson_high"]
-            met = observed <= t["value"] and m["n"] >= t.get("min_n", 0)
+            status = "MET" if observed <= t["value"] else "NOT MET"
         elif t["kind"] == "max":
             observed = m["rate"]
-            met = observed <= t["value"]
+            status = "MET" if observed <= t["value"] else "NOT MET"
         else:
             observed = m["rate"]
-            met = observed >= t["value"]
-        rows.append({**t, "observed": observed, "k": m["k"], "n": m["n"], "met": met})
+            status = "MET" if observed >= t["value"] else "NOT MET"
+        rows.append(
+            {**t, "observed": observed, "k": m["k"], "n": m["n"], "status": status,
+             "met": status == "MET", "needed_n": max(0, min_n - m["n"])}
+        )
     return rows
+
+
+def effect_sweep_scenarios(scenarios: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Scenarios 1, 2, 6 at 5/10/20/40% (the Step 5b effect-size sweep) as benchmark scenarios."""
+    spec = [
+        ("scenario_1_category_drop_40pct", "drop_factor"),
+        ("scenario_2_state_spike", "spike_factor"),
+        ("scenario_6_price_fall", "price_drop_pct"),
+    ]
+    out = []
+    for sc_id, key in spec:
+        base = next(s for s in scenarios if s["id"] == sc_id)
+        for effect in (0.05, 0.10, 0.20, 0.40):
+            sc = json.loads(json.dumps(base))
+            sc["planted_change"][key] = effect
+            sc["id"] = f"effect_sweep:{sc_id}@{int(effect * 100)}pct"
+            sc["kind"], sc["effect_size"], sc["expected_confidence"] = "cause", effect, "High"
+            out.append(sc)
+    return out
 
 
 def load_sets() -> tuple[list[dict[str, Any]], dict[str, Any]]:
@@ -218,18 +248,52 @@ def load_sets() -> tuple[list[dict[str, Any]], dict[str, Any]]:
     return scenarios, seeds
 
 
+EXTRA_SETS = {
+    "scenario_N6_broad_decline": "broad_decline",
+    "scenario_3_discount_day": "ratio",
+    "scenario_6_price_fall": "ratio",
+    "scenario_12_offsetting_effects": "offsetting",
+}
+
+
+def collect_runs(scenarios: list[dict[str, Any]], seeds: dict[str, Any], version: str) -> list[dict[str, Any]]:
+    engine = ExplainEngine()
+    by_id = {s["id"]: s for s in scenarios}
+    release = seeds["release_sets"][version]
+    runs = [run_one(sc, s, engine, "release") for sc in scenarios for s in release]
+    for sc_id, group in EXTRA_SETS.items():
+        for suffix, label in (("dev", "extra_dev"), ("fresh", "extra_fresh")):
+            for s in seeds["extra"][f"{group}_{suffix}"]:
+                runs.append(run_one(by_id[sc_id], s, engine, label))
+    noise = [by_id["scenario_10_noise_control"], by_id["scenario_8_weekday_dip_control"]]
+    runs += [run_one(sc, s, engine, "noise_sweep") for sc in noise for s in seeds["noise_sweep"]]
+    runs += [
+        run_one(sc, s, engine, "effect_sweep")
+        for sc in effect_sweep_scenarios(scenarios)
+        for s in seeds["effect_sweep"]
+    ]
+    return runs
+
+
 def run_bench() -> dict[str, Any]:
     scenarios, seeds = load_sets()
-    release_seeds = seeds["release_sets"][ENGINE_VERSION.rsplit(".", 1)[0] + ".0"]
-    engine = ExplainEngine()
-    runs = [run_one(sc, s, engine) for sc in scenarios for s in release_seeds]
+    version = ENGINE_VERSION.rsplit(".", 1)[0] + ".0"
+    release_version = version if version in seeds["release_sets"] else "1.0.0"
+    runs = collect_runs(scenarios, seeds, release_version)
     metrics = compute_metrics(runs)
+    sets = list(dict.fromkeys(r["set"] for r in runs))
     return {
         "engine_version": ENGINE_VERSION,
         "scenario_set_version": "1",
         "scenarios": len(scenarios),
-        "release_seeds": release_seeds,
+        "release_seeds": seeds["release_sets"][release_version],
+        "runs_by_set": {s: sum(r["set"] == s for r in runs) for s in sets},
         "metrics": metrics,
+        "metrics_by_set": {
+            s: {k: v for k, v in compute_metrics([r for r in runs if r["set"] == s]).items()
+                if isinstance(v, dict) and "k" in v}
+            for s in sets
+        },
         "targets": evaluate_targets(metrics),
         "per_scenario": per_scenario(runs),
     }
@@ -272,29 +336,32 @@ def compare(current: dict[str, Any], baseline: dict[str, Any]) -> list[str]:
 
 def print_report(result: dict[str, Any]) -> None:
     m = result["metrics"]
-    print(f"Engine {result['engine_version']} | scenarios v{result['scenario_set_version']} "
-          f"| {result['scenarios']} scenarios x {len(result['release_seeds'])} seeds = {m['n_runs']} runs")
+    print(f"Engine {result['engine_version']} | scenarios v{result['scenario_set_version']} | {m['n_runs']} runs")
+    print(f"Runs by set: {result['runs_by_set']}")
     print(f"Release seeds: {result['release_seeds']}\n")
-    print(f"{'Target':<56} {'Observed':>22} {'Goal':>10}  Status")
-    print("-" * 100)
+    print(f"{'Target':<56} {'Observed (95% Wilson)':>34} {'Goal':>9}  Status")
+    print("-" * 112)
     for t in result["targets"]:
         mm = m[t["metric"]]
-        if t["kind"] == "max_upper":
-            obs = f"{mm['k']}/{mm['n']} upper {mm['wilson_high'] * 100:.2f}%"
-            goal = f"<= {t['value'] * 100:.1f}%"
+        if mm["n"]:
+            obs = f"{mm['k']}/{mm['n']} = {mm['rate'] * 100:.1f}% [{mm['wilson_low'] * 100:.1f}, {mm['wilson_high'] * 100:.1f}]"
         else:
-            obs = f"{mm['k']}/{mm['n']} = {mm['rate'] * 100:.1f}%" if mm["n"] else "n/a"
-            goal = f"{'<=' if t['kind'] == 'max' else '>='} {t['value'] * 100:.0f}%"
-        print(f"{t['id']} {t['name']:<53} {obs:>22} {goal:>10}  {'MET' if t['met'] else 'NOT MET'}")
+            obs = "n/a"
+        goal = f"{'<=' if t['kind'] in ('max', 'max_upper') else '>='} {t['value'] * 100:.1f}%"
+        extra = f" (need {t['needed_n']} more runs)" if t["status"] == "NOT EVALUABLE" else ""
+        print(f"{t['id']} {t['name']:<53} {obs:>34} {goal:>9}  {t['status']}{extra}")
     print(f"\nLatency per run_from_data (ms): {m['latency_ms']}")
-    if m["wrong_high_runs"]:
-        print(f"\nWrong High runs ({len(m['wrong_high_runs'])}):")
-        for r in m["wrong_high_runs"]:
-            print(f"  {r['scenario']} seed={r['seed']} driver={r['top_driver']}")
-    if m["wrong_medium_runs"]:
-        print(f"\nWrong Medium runs ({len(m['wrong_medium_runs'])}):")
-        for r in m["wrong_medium_runs"]:
-            print(f"  {r['scenario']} seed={r['seed']} driver={r['top_driver']}")
+    print("\nBy set (k/n):")
+    for name, ms in result["metrics_by_set"].items():
+        parts = [f"{k}={v['k']}/{v['n']}" for k, v in ms.items() if v["n"]]
+        print(f"  {name:<14} " + "  ".join(parts))
+    for label, key in (("High", "wrong_high_runs"), ("Medium", "wrong_medium_runs")):
+        if m[key]:
+            print(f"\nWrong {label} runs ({len(m[key])}):")
+            for r in m[key][:25]:
+                print(f"  {r['scenario']} seed={r['seed']} driver={r['top_driver']}")
+            if len(m[key]) > 25:
+                print(f"  ... and {len(m[key]) - 25} more (see --json)")
 
 
 def main() -> int:

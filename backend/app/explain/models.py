@@ -107,6 +107,7 @@ class Evidence(BaseModel):
     confidence: ConfidenceLevel
     confidence_reason: str
     is_complete: bool = True
+    is_broad_based: bool = False
     warning_messages: list[str] = Field(default_factory=list)
     # Explain Detail v2 fields
     dimension_waterfalls: dict[str, list[DriverContribution]] = Field(default_factory=dict)

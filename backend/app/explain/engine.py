@@ -483,6 +483,7 @@ class ExplainEngine:
             confidence=confidence,
             confidence_reason=conf_reason,
             is_complete=is_complete,
+            is_broad_based=is_broad,
             warning_messages=warning_messages,
             dimension_waterfalls=dimension_waterfalls,
             dimension_shares=dimension_shares,
