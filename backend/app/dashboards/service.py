@@ -1,4 +1,5 @@
 import asyncio
+import itertools
 import json
 import logging
 import time
@@ -9,6 +10,10 @@ from typing import Any
 from app.compiler.compiler import QueryCompiler
 from app.compiler.spec import ChartSpec, FilterCondition
 from app.connections.service import connection_service
+from app.dashboards.explain_inputs import (
+    build_dimension_summaries,
+    build_two_way_grid,
+)
 from app.dashboards.models import (
     ChartRunRequest,
     DashboardChartCreate,
@@ -479,8 +484,10 @@ class DashboardService:
             yield f"data: {json.dumps({'event': 'step_start', 'step': 3, 'name': 'noise', 'title': steps_info[2][2]})}\n\n"
             await asyncio.sleep(0.05)
             # Calculate historical deltas from available rows (no synthetic padding)
+            # History is the changes BEFORE the target period only: the target change itself
+            # (and any later periods) must not be part of the "normal volatility" it is judged by.
             deltas: list[float] = []
-            for i in range(1, len(rows)):
+            for i in range(1, target_idx):
                 v1 = float(rows[i - 1].get("metric_value", rows[i - 1].get(spec.metric, 0.0)))
                 v2 = float(rows[i].get("metric_value", rows[i].get(spec.metric, 0.0)))
                 deltas.append(v2 - v1)
@@ -551,6 +558,34 @@ class DashboardService:
                 except Exception as e:
                     logger.warning("Error querying dimension %s: %s", dim.name, e)
 
+            dimension_summaries = build_dimension_summaries(dimension_data, base_val, curr_val)
+            two_way_data: dict[tuple[str, str], dict[str, Any]] = {}
+            time_col = model.primary_time_column
+            grain = spec.time_grain or "day"
+            period_expr = f"CAST(DATE_TRUNC('{grain}', CAST({time_col} AS TIMESTAMP)) AS VARCHAR)"
+            metric_calc = metric_meta.numerator_expr if metric_meta else "COUNT(*)"
+            for dim_a, dim_b in itertools.combinations(active_dims[:3], 2):
+                col_a = dim_a.expression or dim_a.column_expression
+                col_b = dim_b.expression or dim_b.column_expression
+                sql_two = f"""
+                SELECT
+                    {col_a} as seg_a,
+                    {col_b} as seg_b,
+                    COALESCE(SUM(CASE WHEN {period_expr} LIKE '{c_label[:10]}%' THEN {metric_calc} ELSE 0 END), 0) as cur_val,
+                    COALESCE(SUM(CASE WHEN {period_expr} LIKE '{b_label[:10]}%' THEN {metric_calc} ELSE 0 END), 0) as base_val,
+                    COUNT(CASE WHEN {period_expr} LIKE '{c_label[:10]}%' THEN 1 END) as cur_rows
+                FROM {model.table_name}
+                WHERE {time_col} IS NOT NULL
+                GROUP BY 1, 2
+                ORDER BY ABS(cur_val - base_val) DESC
+                LIMIT 50
+                """
+                try:
+                    res_two = await adapter.run(sql_two)
+                    two_way_data[(dim_a.name, dim_b.name)] = build_two_way_grid(res_two.rows)
+                except Exception as e:
+                    logger.warning("Error querying two-way grid: %s", e)
+
             yield f"data: {json.dumps({'event': 'step_complete', 'step': 5, 'name': 'drivers', 'detail': f'Analyzed {len(dimension_data)} dimensions'})}\n\n"
 
             # Step 6: Two-way drill
@@ -583,6 +618,8 @@ class DashboardService:
                 current_value=curr_val,
                 dimension_data=dimension_data,
                 history_deltas=deltas,
+                two_way_data=two_way_data or None,
+                dimension_summaries=dimension_summaries,
                 min_rows=10,
             )
             engine = ExplainEngine()

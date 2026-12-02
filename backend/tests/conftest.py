@@ -1,3 +1,4 @@
+import sys
 from collections.abc import Generator
 from pathlib import Path
 
@@ -5,6 +6,10 @@ import pytest
 
 from app.config import get_settings
 from app.db import run_migrations
+
+REPO_ROOT = str(Path(__file__).resolve().parents[2])
+if REPO_ROOT not in sys.path:  # lets tests import the eval package
+    sys.path.insert(0, REPO_ROOT)
 
 
 @pytest.fixture(autouse=True)
