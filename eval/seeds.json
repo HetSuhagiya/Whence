@@ -1,0 +1,36 @@
+{
+  "policy": "dev seeds are for tuning. legacy_test seeds were used for earlier hold-out reporting. release sets are generated fresh per engine release, are NEVER used for tuning, and are replaced (not reused) at the next release. Generator: random.Random('whence-engine-<version>-release-seeds'), 12 seeds, excluding all earlier seeds.",
+  "dev": [
+    42,
+    101,
+    2024
+  ],
+  "legacy_test": [
+    999,
+    1337,
+    7777
+  ],
+  "closeout_fresh": [
+    104729,
+    224737,
+    349759,
+    482711,
+    591558
+  ],
+  "release_sets": {
+    "1.0.0": [
+      531340,
+      401512,
+      70405,
+      655039,
+      527446,
+      893505,
+      846189,
+      398349,
+      182192,
+      646512,
+      910142,
+      97186
+    ]
+  }
+}

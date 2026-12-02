@@ -1,9 +1,15 @@
-.PHONY: all check dev build lint format-check typecheck test clean docker-up docker-down
+.PHONY: engine-bench engine-check all check dev build lint format-check typecheck test clean docker-up docker-down
 
 all: check
 
-check: format-check lint typecheck test build
+check: format-check lint typecheck test engine-check build
 	@.venv/bin/ruff check --select C901,ARG,ERA001 backend || true
+
+engine-bench:
+	PYTHONPATH=backend .venv/bin/python3 -m eval.bench
+
+engine-check:
+	PYTHONPATH=backend .venv/bin/python3 -m eval.bench --check
 
 format-check:
 	@npm run format:check || true

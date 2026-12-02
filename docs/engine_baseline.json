@@ -1,0 +1,391 @@
+{
+  "engine_version": "1.0.0",
+  "scenario_set_version": "1",
+  "scenarios": 19,
+  "release_seeds": [
+    531340,
+    401512,
+    70405,
+    655039,
+    527446,
+    893505,
+    846189,
+    398349,
+    182192,
+    646512,
+    910142,
+    97186
+  ],
+  "metrics": {
+    "n_runs": 228,
+    "wrong_high": {
+      "k": 0,
+      "n": 228,
+      "rate": 0.0,
+      "wilson_low": 0.0,
+      "wilson_high": 0.0166
+    },
+    "noise_false_alarm": {
+      "k": 0,
+      "n": 12,
+      "rate": 0.0,
+      "wilson_low": 0.0,
+      "wilson_high": 0.2425
+    },
+    "control_false_alarm": {
+      "k": 0,
+      "n": 24,
+      "rate": 0.0,
+      "wilson_low": 0.0,
+      "wilson_high": 0.138
+    },
+    "top1_ge20": {
+      "k": 108,
+      "n": 108,
+      "rate": 1.0,
+      "wilson_low": 0.9657,
+      "wilson_high": 1.0
+    },
+    "top3_ge10": {
+      "k": 120,
+      "n": 120,
+      "rate": 1.0,
+      "wilson_low": 0.969,
+      "wilson_high": 1.0
+    },
+    "controls_declined": {
+      "k": 24,
+      "n": 24,
+      "rate": 1.0,
+      "wilson_low": 0.862,
+      "wilson_high": 1.0
+    },
+    "high_precision": {
+      "k": 84,
+      "n": 84,
+      "rate": 1.0,
+      "wilson_low": 0.9563,
+      "wilson_high": 1.0
+    },
+    "medium_precision": {
+      "k": 0,
+      "n": 1,
+      "rate": 0.0,
+      "wilson_low": 0.0,
+      "wilson_high": 0.7935
+    },
+    "no_driver_declined": {
+      "k": 11,
+      "n": 12,
+      "rate": 0.9167,
+      "wilson_low": 0.6461,
+      "wilson_high": 0.9851
+    },
+    "no_driver_lists_nothing": {
+      "k": 0,
+      "n": 12,
+      "rate": 0.0,
+      "wilson_low": 0.0,
+      "wilson_high": 0.2425
+    },
+    "latency_ms": {
+      "p50": 0.181,
+      "p95": 0.224,
+      "max": 0.77
+    },
+    "wrong_high_runs": [],
+    "wrong_medium_runs": [
+      {
+        "scenario": "scenario_N6_broad_decline",
+        "seed": 401512,
+        "confidence": "Medium",
+        "top_driver": "Google Organic",
+        "reason": "Top 3 drivers explain 103.2% of change across multiple segments."
+      }
+    ]
+  },
+  "targets": [
+    {
+      "id": "T1",
+      "name": "Wrong High (upper 95% bound over all runs)",
+      "metric": "wrong_high",
+      "kind": "max_upper",
+      "value": 0.019,
+      "min_n": 200,
+      "observed": 0.0166,
+      "k": 0,
+      "n": 228,
+      "met": true
+    },
+    {
+      "id": "T2",
+      "name": "Noise false alarms",
+      "metric": "noise_false_alarm",
+      "kind": "max",
+      "value": 0.02,
+      "observed": 0.0,
+      "k": 0,
+      "n": 12,
+      "met": true
+    },
+    {
+      "id": "T3",
+      "name": "Top-1 hit, planted effect >= 20%",
+      "metric": "top1_ge20",
+      "kind": "min",
+      "value": 0.95,
+      "observed": 1.0,
+      "k": 108,
+      "n": 108,
+      "met": true
+    },
+    {
+      "id": "T4",
+      "name": "Top-3 hit, planted effect >= 10%",
+      "metric": "top3_ge10",
+      "kind": "min",
+      "value": 0.95,
+      "observed": 1.0,
+      "k": 120,
+      "n": 120,
+      "met": true
+    },
+    {
+      "id": "T5",
+      "name": "Controls correctly declined",
+      "metric": "controls_declined",
+      "kind": "min",
+      "value": 1.0,
+      "observed": 1.0,
+      "k": 24,
+      "n": 24,
+      "met": true
+    },
+    {
+      "id": "T6",
+      "name": "High confidence right",
+      "metric": "high_precision",
+      "kind": "min",
+      "value": 0.99,
+      "observed": 1.0,
+      "k": 84,
+      "n": 84,
+      "met": true
+    },
+    {
+      "id": "T7",
+      "name": "Medium confidence right",
+      "metric": "medium_precision",
+      "kind": "min",
+      "value": 0.9,
+      "observed": 0.0,
+      "k": 0,
+      "n": 1,
+      "met": false
+    },
+    {
+      "id": "T8",
+      "name": "Broad decline declined (Low confidence)",
+      "metric": "no_driver_declined",
+      "kind": "min",
+      "value": 0.95,
+      "observed": 0.9167,
+      "k": 11,
+      "n": 12,
+      "met": false
+    }
+  ],
+  "per_scenario": {
+    "scenario_1_category_drop_40pct": {
+      "kind": "cause",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "High": 12
+      },
+      "wrong_high": 0
+    },
+    "scenario_2_state_spike": {
+      "kind": "cause",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "High": 12
+      },
+      "wrong_high": 0
+    },
+    "scenario_3_discount_day": {
+      "kind": "cause",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "Low": 12
+      },
+      "wrong_high": 0
+    },
+    "scenario_4_tracking_break": {
+      "kind": "data_issue",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "Low": 12
+      },
+      "wrong_high": 0
+    },
+    "scenario_5_mix_shift": {
+      "kind": "cause",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "High": 12
+      },
+      "wrong_high": 0
+    },
+    "scenario_6_price_fall": {
+      "kind": "cause",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "Low": 12
+      },
+      "wrong_high": 0
+    },
+    "scenario_7_overlapping_causes": {
+      "kind": "cause",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "High": 12
+      },
+      "wrong_high": 0
+    },
+    "scenario_8_weekday_dip_control": {
+      "kind": "control",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "Low": 12
+      },
+      "wrong_high": 0
+    },
+    "scenario_9_partial_day": {
+      "kind": "data_issue",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "Low": 12
+      },
+      "wrong_high": 0
+    },
+    "scenario_10_noise_control": {
+      "kind": "control",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "Low": 12
+      },
+      "wrong_high": 0
+    },
+    "scenario_11_low_support_spike": {
+      "kind": "low_support",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "Low": 12
+      },
+      "wrong_high": 0
+    },
+    "scenario_12_offsetting_effects": {
+      "kind": "cause",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "Low": 12
+      },
+      "wrong_high": 0
+    },
+    "scenario_N1_small_effect": {
+      "kind": "cause",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "Low": 12
+      },
+      "wrong_high": 0
+    },
+    "scenario_N2_two_way_segment": {
+      "kind": "cause",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "High": 12
+      },
+      "wrong_high": 0
+    },
+    "scenario_N3_mix_versus_rate": {
+      "kind": "cause",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "High": 12
+      },
+      "wrong_high": 0
+    },
+    "scenario_N4_duplicate_load": {
+      "kind": "data_issue",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "Low": 12
+      },
+      "wrong_high": 0
+    },
+    "scenario_N5_null_spike": {
+      "kind": "data_issue",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "Low": 12
+      },
+      "wrong_high": 0
+    },
+    "scenario_N6_broad_decline": {
+      "kind": "no_single_driver",
+      "n": 12,
+      "top1": 11,
+      "top3": 11,
+      "confidence": {
+        "Low": 11,
+        "Medium": 1
+      },
+      "wrong_high": 0
+    },
+    "scenario_N7_new_segment": {
+      "kind": "cause",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "High": 12
+      },
+      "wrong_high": 0
+    }
+  }
+}

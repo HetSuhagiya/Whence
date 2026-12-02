@@ -1,0 +1,17 @@
+id: olist_black_friday_2017
+source: olist
+recorded_name: "(a) Black Friday 2017 Spike"
+metric: revenue
+window:
+  grain: week
+  start: "2017-11-20"
+  end: "2017-11-26"
+baseline:
+  start: "2017-11-13"
+  end: "2017-11-19"
+# Fill in after looking at the data. Either the string "none" (an analyst would expect
+# nothing unusual / no single cause) or a list of segment names expected among the top drivers.
+expected: null
+status: unlabelled
+notes: >-
+  unlabelled, awaiting the user's expectations. Black Friday 2017 week versus the prior week.

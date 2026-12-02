@@ -1,0 +1,14 @@
+id: fixture_category_drop
+source: fixture:scenario_1_category_drop_40pct:7
+metric: revenue
+window:
+  grain: week
+  start: "2026-11-08"
+  end: "2026-11-14"
+baseline:
+  start: "2026-11-01"
+  end: "2026-11-07"
+expected:
+  top_drivers: [Electronics]
+status: labelled
+notes: Synthetic smoke case proving the golden loader and runner work end to end.
