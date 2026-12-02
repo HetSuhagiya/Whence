@@ -238,8 +238,10 @@ def step_driver_search(
             any_offsetting = True
 
     # Global ranking by absolute impact
-    all_drivers.sort(key=lambda c: abs(c.contribution_amount), reverse=True)
-    all_offsetting.sort(key=lambda c: abs(c.contribution_amount), reverse=True)
+    all_drivers.sort(key=lambda c: (-abs(c.contribution_amount), c.dimension, c.segment_value))
+    all_offsetting.sort(
+        key=lambda c: (-abs(c.contribution_amount), c.dimension, c.segment_value)
+    )
 
     check = PipelineCheckRecord(
         name="driver_search",
@@ -428,6 +430,7 @@ def step_assemble_evidence(
     confidence: ConfidenceLevel,
     confidence_reason: str,
     is_complete: bool,
+    is_broad_based: bool = False,
     warning_messages: list[str] | None = None,
     dimension_waterfalls: dict[str, list[DriverContribution]] | None = None,
     dimension_shares: dict[str, float] | None = None,
@@ -470,6 +473,7 @@ def step_assemble_evidence(
         confidence=confidence,
         confidence_reason=confidence_reason,
         is_complete=is_complete,
+        is_broad_based=is_broad_based,
         warning_messages=warning_messages or [],
         dimension_waterfalls=dimension_waterfalls or {},
         dimension_shares=dimension_shares or {},

@@ -18,7 +18,7 @@ def compute_additive_contributions(
     Share of change is contribution divided by total change.
     When total change is small relative to gross movements, reports offsetting effects.
     """
-    all_keys = set(baseline_segments.keys()) | set(current_segments.keys())
+    all_keys = sorted(set(baseline_segments.keys()) | set(current_segments.keys()), key=str)
     b_counts = baseline_counts or {}
     c_counts = current_counts or {}
 
@@ -93,8 +93,8 @@ def compute_additive_contributions(
             offsetting_contributions.append(contrib)
 
     # Sort contributions by absolute impact descending
-    contributions.sort(key=lambda c: abs(c.contribution_amount), reverse=True)
-    offsetting_contributions.sort(key=lambda c: abs(c.contribution_amount), reverse=True)
+    contributions.sort(key=lambda c: (-abs(c.contribution_amount), c.segment_value))
+    offsetting_contributions.sort(key=lambda c: (-abs(c.contribution_amount), c.segment_value))
 
     return contributions, offsetting_contributions, has_offsetting
 
@@ -117,7 +117,7 @@ def compute_ratio_rate_mix_split(
     Mix effect = change in weight * (average segment rate - average overall rate)
     Exact identity: sum(Rate effect + Mix effect) == delta R identically.
     """
-    all_keys = set(baseline_den.keys()) | set(current_den.keys())
+    all_keys = sorted(set(baseline_den.keys()) | set(current_den.keys()), key=str)
     b_counts = baseline_counts or {}
     c_counts = current_counts or {}
 
@@ -197,7 +197,7 @@ def compute_ratio_rate_mix_split(
         else []
     )
 
-    contributions.sort(key=lambda c: abs(c.contribution_amount), reverse=True)
-    offsetting_contributions.sort(key=lambda c: abs(c.contribution_amount), reverse=True)
+    contributions.sort(key=lambda c: (-abs(c.contribution_amount), c.segment_value))
+    offsetting_contributions.sort(key=lambda c: (-abs(c.contribution_amount), c.segment_value))
 
     return contributions, offsetting_contributions, has_offsetting
