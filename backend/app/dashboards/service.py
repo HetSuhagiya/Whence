@@ -13,6 +13,7 @@ from app.connections.service import connection_service
 from app.dashboards.explain_inputs import (
     build_dimension_summaries,
     build_two_way_grid,
+    period_aggregate,
 )
 from app.dashboards.models import (
     ChartRunRequest,
@@ -522,12 +523,14 @@ class DashboardService:
 
                 # Compile safe breakdown queries through adapter for current and baseline periods
                 grain = spec.time_grain or "day"
-                period_expr = f"CAST(DATE_TRUNC('{grain}', CAST({time_col} AS TIMESTAMP)) AS VARCHAR)"
+                period_expr = (
+                    f"CAST(DATE_TRUNC('{grain}', CAST({time_col} AS TIMESTAMP)) AS VARCHAR)"
+                )
                 sql_dim = f"""
                 SELECT
                     {dim_col} as segment,
-                    COALESCE(SUM(CASE WHEN {period_expr} LIKE '{c_label[:10]}%' THEN {metric_calc} ELSE 0 END), 0) as cur_val,
-                    COALESCE(SUM(CASE WHEN {period_expr} LIKE '{b_label[:10]}%' THEN {metric_calc} ELSE 0 END), 0) as base_val,
+                    COALESCE({period_aggregate(metric_calc, period_expr, c_label[:10])}, 0) as cur_val,
+                    COALESCE({period_aggregate(metric_calc, period_expr, b_label[:10])}, 0) as base_val,
                     COUNT(CASE WHEN {period_expr} LIKE '{c_label[:10]}%' THEN 1 END) as cur_rows,
                     COUNT(CASE WHEN {period_expr} LIKE '{b_label[:10]}%' THEN 1 END) as base_rows
                 FROM {table_target}
@@ -571,8 +574,8 @@ class DashboardService:
                 SELECT
                     {col_a} as seg_a,
                     {col_b} as seg_b,
-                    COALESCE(SUM(CASE WHEN {period_expr} LIKE '{c_label[:10]}%' THEN {metric_calc} ELSE 0 END), 0) as cur_val,
-                    COALESCE(SUM(CASE WHEN {period_expr} LIKE '{b_label[:10]}%' THEN {metric_calc} ELSE 0 END), 0) as base_val,
+                    COALESCE({period_aggregate(metric_calc, period_expr, c_label[:10])}, 0) as cur_val,
+                    COALESCE({period_aggregate(metric_calc, period_expr, b_label[:10])}, 0) as base_val,
                     COUNT(CASE WHEN {period_expr} LIKE '{c_label[:10]}%' THEN 1 END) as cur_rows
                 FROM {model.table_name}
                 WHERE {time_col} IS NOT NULL

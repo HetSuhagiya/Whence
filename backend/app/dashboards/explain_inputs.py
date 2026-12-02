@@ -5,6 +5,7 @@ Before engine 1.1 the dashboard passed none of these, so the null-spike, duplica
 two-way checks never ran in the product (they ran only in the eval harness).
 """
 
+import re
 from typing import Any
 
 NULL_LABELS = {"NONE", "NULL", ""}
@@ -71,3 +72,26 @@ def build_two_way_grid(rows: list[dict[str, Any]]) -> dict[str, dict[tuple[str, 
         grid["current"][key] = float(r.get("cur_val", 0.0))
         grid["counts"][key] = int(r.get("cur_rows", 0))
     return grid
+
+
+_AGG_RE = re.compile(
+    r"^\s*(SUM|COUNT|AVG|MIN|MAX)\s*\(\s*(DISTINCT\s+)?(.+?)\s*\)\s*$",
+    re.IGNORECASE | re.DOTALL,
+)
+
+
+def period_aggregate(metric_expr: str, period_expr: str, period_prefix: str) -> str:
+    """Aggregate of the metric restricted to one period, without nesting aggregates.
+
+    The semantic layer stores numerators as aggregates ("SUM(sale_price)", "COUNT(DISTINCT order_id)").
+    Wrapping those in SUM(CASE ... THEN SUM(x)) is invalid SQL (nested aggregates), which made every
+    dashboard driver query fail and Explain return no drivers. The condition goes INSIDE the aggregate:
+    SUM(x) -> SUM(CASE WHEN cond THEN x END); COUNT(DISTINCT x) -> COUNT(DISTINCT CASE WHEN cond THEN x END).
+    A non-aggregate expression keeps the old SUM(CASE ... ELSE 0) form.
+    """
+    cond = f"{period_expr} LIKE '{period_prefix}%'"
+    m = _AGG_RE.match(metric_expr)
+    if m and "(" not in m.group(3).upper().replace("DISTINCT", ""):
+        func, distinct, inner = m.group(1).upper(), (m.group(2) or ""), m.group(3)
+        return f"{func}({distinct}CASE WHEN {cond} THEN {inner} END)"
+    return f"SUM(CASE WHEN {cond} THEN {metric_expr} ELSE 0 END)"
