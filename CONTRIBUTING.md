@@ -50,3 +50,16 @@ Individual checks:
 1. Create a ticket spec in `docs/tickets/` following existing ticket format.
 2. Implement in small, reviewable commits on a feature branch.
 3. Verify with `make check` and update `PROGRESS.md` / `CHANGELOG.md` as appropriate.
+
+## Engine Change Policy
+
+Changes to `backend/app/explain/` that alter behaviour (maths, thresholds, confidence rules, detectors)
+require, in the same PR:
+
+1. A failing case added first: a benchmark scenario (`eval/scenarios/`) or a golden case (`eval/golden/`).
+2. `make engine-bench` output before and after.
+3. An updated `docs/engine_baseline.json` (`PYTHONPATH=backend .venv/bin/python3 -m eval.bench --update-baseline`).
+4. A `CHANGELOG.md` entry and an `ENGINE_VERSION` bump in `backend/app/explain/config.py`.
+5. Test seeds are never used for tuning. Full policy: [docs/ENGINE_SPEC.md](docs/ENGINE_SPEC.md) section 10.
+
+No threshold changes "because it feels better". `make check` fails if any benchmark metric gets worse than the baseline.

@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Engine v1.0.0 lock (no behaviour change)
+
+#### Added
+- `docs/ENGINE_SPEC.md`: contract, pipeline, confidence rule table, targets, known limitations, change policy.
+- `app/explain/config.py`: all thresholds and the confidence rule table in one module; `ENGINE_VERSION` 1.0.0 and `EVIDENCE_SCHEMA_VERSION` 2.0 on every Evidence.
+- Detector registry `app/explain/detectors/` (partial_period, zero_drop, new_segment, null_spike, duplicate_jump, broad_based, two_way), each with tests.
+- `make engine-bench` / `make engine-check` (in `make check`): 19 versioned scenarios x 12 sealed release seeds, Wilson intervals, saved baseline `docs/engine_baseline.json`.
+- Hypothesis property tests for contribution maths (`tests/test_engine_properties.py`).
+- Golden set loader/runner (`eval/golden_runner.py`, `eval/golden/*.yaml`) with three unlabelled Olist cases.
+- Explain feedback: Right/Wrong + note in the dialog, `explain_feedback` table (migration 0005), `POST /api/v1/explain-feedback`, export to golden format.
+
+#### Changed
+- Evidence gains `engine_version` and `evidence_schema_version` (additive). Eval and benchmark results are identical to before the lock.
+
+---
+
 ## [0.1.1] - 2026-11-24
 
 ### Defect Fixes & Hardening (Olist BigQuery Connection & Dashboard Flow)
