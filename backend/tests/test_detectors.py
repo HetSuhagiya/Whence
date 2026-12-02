@@ -56,6 +56,8 @@ def test_registry_lists_every_detector_once() -> None:
         "null_spike",
         "duplicate_jump",
         "broad_based",
+        "offsetting_outside_normal",
+        "rate_effect_dominant",
         "two_way",
     ]
 
@@ -133,19 +135,32 @@ def test_duplicate_jump_absent() -> None:
     assert detect_duplicate_jump({"state": {}}) is None
 
 
-# broad_based
-def test_broad_based_needs_four_small_negative_segments() -> None:
+# broad_based (lift rule, v1.1.0)
+def _lift(drivers: list[DriverContribution], value: float) -> dict[str, dict[str, float]]:
+    return {"d": {d.segment_value: value for d in drivers}}
+
+
+def test_broad_based_when_no_negative_segment_stands_out_by_lift() -> None:
     ds = [drv(s, share=0.25) for s in "ABCD"]
-    assert detect_broad_based(ds, -100.0, None) is True
+    assert detect_broad_based(ds, -100.0, None, _lift(ds, 1.0)) is True
 
 
-def test_broad_based_false_when_one_segment_stands_out() -> None:
+def test_broad_based_even_when_one_large_segment_has_a_big_share() -> None:
+    """N6 seed 401512: a segment with 39% of the change but 37.5% of the baseline is not a driver."""
+    ds = [drv("A", share=0.39)] + [drv(s, share=0.2) for s in "BCD"]
+    lifts = {"d": {"A": 1.04, "B": 1.0, "C": 1.0, "D": 1.0}}
+    assert detect_broad_based(ds, -100.0, None, lifts) is True
+
+
+def test_not_broad_when_a_segment_has_high_lift() -> None:
     ds = [drv("A", share=0.5)] + [drv(s, share=0.2) for s in "BCD"]
-    assert detect_broad_based(ds, -100.0, None) is False
+    lifts = {"d": {"A": 2.8, "B": 1.0, "C": 1.0, "D": 1.0}}
+    assert detect_broad_based(ds, -100.0, None, lifts) is False
 
 
 def test_broad_based_false_for_rise() -> None:
-    assert detect_broad_based([drv(s, share=0.25) for s in "ABCD"], 100.0, None) is False
+    ds = [drv(s, share=0.25) for s in "ABCD"]
+    assert detect_broad_based(ds, 100.0, None, _lift(ds, 1.0)) is False
 
 
 # two_way

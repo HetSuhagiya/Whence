@@ -7,7 +7,9 @@ from app.explain.detectors.broad_based import detect_broad_based
 from app.explain.detectors.duplicate_jump import detect_duplicate_jump
 from app.explain.detectors.new_segment import detect_new_segment
 from app.explain.detectors.null_spike import detect_null_spikes, is_dimension_corrupted
+from app.explain.detectors.offsetting import detect_offsetting_outside_normal
 from app.explain.detectors.partial_period import detect_partial_period
+from app.explain.detectors.rate_effect import is_rate_effect_dominant
 from app.explain.detectors.two_way import detect_two_way
 from app.explain.detectors.zero_drop import detect_zero_drop
 
@@ -27,6 +29,18 @@ REGISTRY: tuple[DetectorInfo, ...] = (
     DetectorInfo("null_spike", "summary", "null_spike", "high severity, forces Low (L2)"),
     DetectorInfo("duplicate_jump", "summary", "duplicate_jump", "high severity, forces Low (L2)"),
     DetectorInfo("broad_based", "pipeline", "broad_based", "forces Low (L3)"),
+    DetectorInfo(
+        "offsetting_outside_normal",
+        "pipeline",
+        "offsetting",
+        "Medium instead of Low when offsetting segments are unusually large (M2a)",
+    ),
+    DetectorInfo(
+        "rate_effect_dominant",
+        "pipeline",
+        "rate_effect",
+        "ratio metrics: suppresses broad-based, can give High (H2)",
+    ),
     DetectorInfo("two_way", "pipeline", "two_way", "promotes lead driver, can give High (H1)"),
 )
 
@@ -42,6 +56,8 @@ __all__ = [
     "detect_duplicate_jump",
     "detect_new_segment",
     "detect_null_spikes",
+    "detect_offsetting_outside_normal",
+    "is_rate_effect_dominant",
     "detect_partial_period",
     "detect_two_way",
     "detect_zero_drop",

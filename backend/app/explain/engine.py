@@ -11,7 +11,9 @@ from app.explain.contribution import (
     compute_additive_contributions,
     compute_ratio_rate_mix_split,
 )
-from app.explain.detectors import detect_broad_based
+from app.explain.detectors import (
+    detect_broad_based,
+)
 from app.explain.interface import QueryRunnerProtocol
 from app.explain.models import ContextEvent, Evidence
 from app.explain.pipeline import (
@@ -158,24 +160,6 @@ class ExplainEngine:
         # 8. Context Events
         matched_events, c_events = step_context_events(events=events or [], current_window=c_win)
         checks_run.append(c_events)
-
-        # Detect broad-based decline (no single driver stands out across >= 4 segments)
-        is_broad = detect_broad_based(drivers, total_delta, top_drill)
-
-        # 9. Confidence
-        top_driver = drivers[0] if drivers else None
-        top_3 = drivers[:3]
-        confidence, conf_reason = step_compute_confidence(
-            top_driver=top_driver,
-            top_3_drivers=top_3,
-            top_drill=top_drill,
-            noise_result=noise_res,
-            is_complete=is_complete,
-            dq_issues=dq_issues,
-            has_offsetting=has_offsetting,
-            seasonality_result=season_res,
-            is_broad_based=is_broad,
-        )
 
         # Explain Detail v2 deterministic computations
         dimension_waterfalls: dict[str, list[DriverContribution]] = {}
@@ -394,6 +378,27 @@ class ExplainEngine:
                 "plain_language": plain_summary,
                 "summary": plain_summary,
             }
+
+        # 9. Confidence (needs lift and ratio decomposition, so it runs after the v2 maths)
+        rate_dominant = False  # enabled in the ratio commit
+        is_broad = detect_broad_based(drivers, total_delta, top_drill, segment_lift) and not (
+            rate_dominant
+        )
+        offsetting_extreme = False  # enabled in the ratio/offsetting commit
+        top_driver = drivers[0] if drivers else None
+        confidence, conf_reason = step_compute_confidence(
+            top_driver=top_driver,
+            top_3_drivers=drivers[:3],
+            top_drill=top_drill,
+            noise_result=noise_res,
+            is_complete=is_complete,
+            dq_issues=dq_issues,
+            has_offsetting=has_offsetting,
+            seasonality_result=season_res,
+            is_broad_based=is_broad,
+            rate_effect_dominant=rate_dominant,
+            offsetting_outside_normal=offsetting_extreme,
+        )
 
         confidence_breakdown = [
             {

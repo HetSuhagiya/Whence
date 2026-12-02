@@ -10,8 +10,8 @@ from dataclasses import dataclass
 # --- Versions -----------------------------------------------------------------
 # ENGINE_VERSION: bump on ANY change to engine behaviour (maths, thresholds, rules).
 # EVIDENCE_SCHEMA_VERSION: bump when the Evidence object shape changes.
-ENGINE_VERSION = "1.0.0"
-EVIDENCE_SCHEMA_VERSION = "2.0"
+ENGINE_VERSION = "1.1.0"
+EVIDENCE_SCHEMA_VERSION = "2.1"
 
 # --- Step 3: size and noise ---------------------------------------------------
 MIN_HISTORY_FOR_NOISE = 3  # below this no median/MAD baseline can be formed
@@ -45,7 +45,9 @@ DQ_NULL_SPIKE_INCREASE = 0.15
 
 # --- Broad-based decline ------------------------------------------------------
 BROAD_MIN_NEGATIVE_SEGMENTS = 4
-BROAD_MAX_SEGMENT_SHARE = 0.38  # every negative segment below this share
+BROAD_DRIVER_MIN_LIFT = (
+    1.5  # a negative segment is a driver only if its share of change >= 1.5x its share of baseline
+)
 
 # --- Step 9: confidence -------------------------------------------------------
 HIGH_TOP_SHARE = 0.50  # single segment share needed for High
@@ -54,6 +56,7 @@ MEDIUM_TOP3_SHARE = 0.60  # top-3 combined share needed for Medium
 MEDIUM_TOP_SHARE = 0.35  # single segment share enough for Medium
 
 # --- Explain Detail v2 presentation (does not affect confidence) --------------
+RATE_EFFECT_DOMINANT_SHARE = 0.80  # ratio metric: summed rate effect explains >= 80% of the change
 RULED_OUT_SHARE = 0.15
 BROAD_RISE_LIFT_MIN = 0.70
 BROAD_RISE_LIFT_MAX = 1.30
@@ -107,7 +110,7 @@ CONFIDENCE_RULES: tuple[ConfidenceRule, ...] = (
         "Low",
         "Broad-based decline, no single segment stands out",
         ("is_broad_based",),
-        f"{BROAD_MIN_NEGATIVE_SEGMENTS}+ negative segments, each share < {BROAD_MAX_SEGMENT_SHARE}",
+        f"{BROAD_MIN_NEGATIVE_SEGMENTS}+ negative segments, none with lift >= {BROAD_DRIVER_MIN_LIFT}",
         "An even decline has no driver to name.",
         "app/explain/detectors/broad_based.py",
     ),
@@ -121,8 +124,18 @@ CONFIDENCE_RULES: tuple[ConfidenceRule, ...] = (
         "A routine cycle is not an anomaly.",
     ),
     ConfidenceRule(
-        "L5_within_noise",
+        "M2a_offsetting_outside_normal",
         5,
+        "Medium",
+        "Offsetting segments are unusually large although the net change is within noise",
+        ("has_offsetting", "offsetting_outside_normal"),
+        "largest offsetting segment robust z >= z_crit (config.Z_CRIT_BY_DIMENSIONS)",
+        "A net change near zero can hide one big gain and one big loss; report them, do not dismiss as noise. Added in 1.1.0.",
+        "app/explain/detectors/offsetting.py",
+    ),
+    ConfidenceRule(
+        "L5_within_noise",
+        6,
         "Low",
         "Change is inside normal historical volatility",
         ("noise_result",),
@@ -131,7 +144,7 @@ CONFIDENCE_RULES: tuple[ConfidenceRule, ...] = (
     ),
     ConfidenceRule(
         "L6_low_support",
-        6,
+        7,
         "Low",
         "Lead segment has too few rows",
         ("top_driver.low_support",),
@@ -140,7 +153,7 @@ CONFIDENCE_RULES: tuple[ConfidenceRule, ...] = (
     ),
     ConfidenceRule(
         "M1_short_history",
-        7,
+        8,
         "Medium",
         "Fewer than 8 historical periods",
         ("noise_result.history_periods_count",),
@@ -148,8 +161,18 @@ CONFIDENCE_RULES: tuple[ConfidenceRule, ...] = (
         "Normal variation cannot be judged from a short history, so High is not allowed.",
     ),
     ConfidenceRule(
+        "H2_rate_effect_dominant",
+        9,
+        "High",
+        "Ratio metric: the rate effect explains the change across segments",
+        ("rate_effect_dominant", "has_offsetting"),
+        f"summed rate effect share >= {RATE_EFFECT_DOMINANT_SHARE}, change outside normal range, no offsetting",
+        "Rates moved inside every segment (for example prices fell everywhere); segment shares are small by construction. Added in 1.1.0.",
+        "app/explain/detectors/rate_effect.py",
+    ),
+    ConfidenceRule(
         "H1_dominant_driver",
-        8,
+        10,
         "High",
         "One segment or two-way segment dominates and nothing offsets",
         ("top_driver.share_of_change", "top_drill.share_of_change", "has_offsetting"),
@@ -158,7 +181,7 @@ CONFIDENCE_RULES: tuple[ConfidenceRule, ...] = (
     ),
     ConfidenceRule(
         "M2_offsetting",
-        9,
+        11,
         "Medium",
         "Large opposing movements largely cancel",
         ("has_offsetting",),
@@ -167,7 +190,7 @@ CONFIDENCE_RULES: tuple[ConfidenceRule, ...] = (
     ),
     ConfidenceRule(
         "M3_top3_or_top",
-        10,
+        12,
         "Medium",
         "Top three segments together explain most of the change",
         ("top_3_drivers", "top_driver.share_of_change"),
@@ -176,7 +199,7 @@ CONFIDENCE_RULES: tuple[ConfidenceRule, ...] = (
     ),
     ConfidenceRule(
         "L7_no_explanation",
-        11,
+        13,
         "Low",
         "Nothing explains enough of the movement",
         ("top_3_drivers",),

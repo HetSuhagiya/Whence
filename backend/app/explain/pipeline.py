@@ -239,9 +239,7 @@ def step_driver_search(
 
     # Global ranking by absolute impact
     all_drivers.sort(key=lambda c: (-abs(c.contribution_amount), c.dimension, c.segment_value))
-    all_offsetting.sort(
-        key=lambda c: (-abs(c.contribution_amount), c.dimension, c.segment_value)
-    )
+    all_offsetting.sort(key=lambda c: (-abs(c.contribution_amount), c.dimension, c.segment_value))
 
     check = PipelineCheckRecord(
         name="driver_search",
@@ -332,6 +330,8 @@ def step_compute_confidence(
     has_offsetting: bool,
     seasonality_result: SeasonalityResult | None = None,
     is_broad_based: bool = False,
+    rate_effect_dominant: bool = False,
+    offsetting_outside_normal: bool = False,
 ) -> tuple[ConfidenceLevel, str]:
     """
     Step 9: Confidence assessment per Section 8.2 & 8.3:
@@ -363,6 +363,13 @@ def step_compute_confidence(
             "Movement is accounted for by routine weekday or seasonal cycles; no anomalous cause found.",
         )
 
+    if has_offsetting and offsetting_outside_normal:
+        return (
+            "Medium",
+            "Offsetting effects detected: large positive and negative segment movements largely "
+            "balance out, and the offsetting segments moved by more than normal volatility.",
+        )
+
     if not noise_result.is_outside_normal_range:
         return "Low", "Change is within normal historical volatility; no single cause stands out."
 
@@ -376,6 +383,13 @@ def step_compute_confidence(
         return (
             "Medium",
             "Not enough history to judge normal variation (fewer than 8 periods); confidence capped at Medium.",
+        )
+
+    if rate_effect_dominant and not has_offsetting:
+        return (
+            "High",
+            "The rate effect, rates moving inside segments, explains most of the change, "
+            f"movement exceeds normal volatility ({noise_result.rank_summary}), and data is complete.",
         )
 
     # High triggers
