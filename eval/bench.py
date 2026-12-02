@@ -32,7 +32,7 @@ SEEDS_PATH = ROOT / "seeds.json"
 # Targets from docs/ENGINE_SPEC.md section 3. direction: "min" = rate must be >= value,
 # "max_upper" = the 95% Wilson UPPER bound must be <= value, "max" = rate must be <= value.
 TARGETS: list[dict[str, Any]] = [
-    {"id": "T1", "name": "Wrong High (upper 95% bound over all runs)", "metric": "wrong_high", "kind": "max_upper", "value": 0.019, "min_n": 200},
+    {"id": "T1", "name": "Zero wrong High (upper 95% bound <= limit)", "metric": "wrong_high", "kind": "max_upper", "value": 0.019, "min_n": 200},
     {"id": "T2", "name": "Noise false alarms", "metric": "noise_false_alarm", "kind": "max", "value": 0.02},
     {"id": "T3", "name": "Top-1 hit, planted effect >= 20%", "metric": "top1_ge20", "kind": "min", "value": 0.95},
     {"id": "T4", "name": "Top-3 hit, planted effect >= 10%", "metric": "top3_ge10", "kind": "min", "value": 0.95},
@@ -209,7 +209,8 @@ def evaluate_targets(metrics: dict[str, Any]) -> list[dict[str, Any]]:
             status, observed = "NOT EVALUABLE", m["rate"]
         elif t["kind"] == "max_upper":
             observed = m["wilson_high"]
-            status = "MET" if observed <= t["value"] else "NOT MET"
+            # target is ZERO wrong High with the 95% upper bound under the limit
+            status = "MET" if (m["k"] == 0 and observed <= t["value"]) else "NOT MET"
         elif t["kind"] == "max":
             observed = m["rate"]
             status = "MET" if observed <= t["value"] else "NOT MET"
@@ -265,6 +266,8 @@ def collect_runs(scenarios: list[dict[str, Any]], seeds: dict[str, Any], version
         for suffix, label in (("dev", "extra_dev"), ("fresh", "extra_fresh")):
             for s in seeds["extra"][f"{group}_{suffix}"]:
                 runs.append(run_one(by_id[sc_id], s, engine, label))
+    legacy = seeds["dev"] + seeds["legacy_test"] + seeds["closeout_fresh"]
+    runs += [run_one(sc, s, engine, "legacy_eval") for sc in scenarios for s in legacy]
     noise = [by_id["scenario_10_noise_control"], by_id["scenario_8_weekday_dip_control"]]
     runs += [run_one(sc, s, engine, "noise_sweep") for sc in noise for s in seeds["noise_sweep"]]
     runs += [

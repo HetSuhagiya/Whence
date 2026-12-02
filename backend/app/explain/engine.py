@@ -13,6 +13,8 @@ from app.explain.contribution import (
 )
 from app.explain.detectors import (
     detect_broad_based,
+    detect_offsetting_outside_normal,
+    is_rate_effect_dominant,
 )
 from app.explain.interface import QueryRunnerProtocol
 from app.explain.models import ContextEvent, Evidence
@@ -380,11 +382,11 @@ class ExplainEngine:
             }
 
         # 9. Confidence (needs lift and ratio decomposition, so it runs after the v2 maths)
-        rate_dominant = False  # enabled in the ratio commit
+        rate_dominant = is_rate_effect_dominant(metric_type, ratio_decomposition)
         is_broad = detect_broad_based(drivers, total_delta, top_drill, segment_lift) and not (
             rate_dominant
         )
-        offsetting_extreme = False  # enabled in the ratio/offsetting commit
+        offsetting_extreme = detect_offsetting_outside_normal(offsetting, noise_res, num_dims)
         top_driver = drivers[0] if drivers else None
         confidence, conf_reason = step_compute_confidence(
             top_driver=top_driver,

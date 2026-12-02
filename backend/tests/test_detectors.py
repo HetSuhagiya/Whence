@@ -230,3 +230,67 @@ def test_every_confidence_rule_outcome_is_reachable() -> None:
     assert (
         step_compute_confidence(**{**ok, "top_driver": weak, "top_3_drivers": [weak]})[0] == "Low"
     )  # L7
+
+
+# offsetting_outside_normal (v1.1.0)
+def _noise_stats(median: float = 0.0, mad: float = 100.0, n: int = 26) -> NoiseCheckResult:
+    return NoiseCheckResult(
+        is_outside_normal_range=False,
+        median_delta=median,
+        mad_delta=mad,
+        z_score=0.1,
+        rank_summary="r",
+        history_periods_count=n,
+    )
+
+
+def test_offsetting_large_segment_outside_normal_range() -> None:
+    from app.explain.detectors import detect_offsetting_outside_normal
+
+    big = drv("A", b=100.0, c=2600.0)
+    assert detect_offsetting_outside_normal([big], _noise_stats(), 3) is True
+
+
+def test_offsetting_small_segments_are_normal() -> None:
+    from app.explain.detectors import detect_offsetting_outside_normal
+
+    small = drv("A", b=100.0, c=180.0)
+    assert detect_offsetting_outside_normal([small], _noise_stats(), 3) is False
+
+
+def test_offsetting_needs_history() -> None:
+    from app.explain.detectors import detect_offsetting_outside_normal
+
+    assert detect_offsetting_outside_normal([drv("A", c=9e9)], _noise_stats(n=2), 3) is False
+
+
+# rate_effect_dominant (v1.1.0)
+def test_rate_effect_dominant_for_ratio_metric() -> None:
+    from app.explain.detectors import is_rate_effect_dominant
+
+    assert is_rate_effect_dominant("ratio", {"rate_share": 99.8}) is True
+    assert is_rate_effect_dominant("ratio", {"rate_share": 60.0}) is False
+    assert is_rate_effect_dominant("ratio", {"rate_share": -95.0}) is False
+    assert is_rate_effect_dominant("additive", {"rate_share": 99.8}) is False
+    assert is_rate_effect_dominant("ratio", None) is False
+
+
+def test_new_confidence_rules_reachable() -> None:
+    top = drv("A", share=0.2)
+    base = {
+        "top_driver": top,
+        "top_3_drivers": [top],
+        "top_drill": None,
+        "noise_result": _noise(True),
+        "is_complete": True,
+        "dq_issues": [],
+        "has_offsetting": False,
+    }
+    assert step_compute_confidence(**{**base, "rate_effect_dominant": True})[0] == "High"  # H2
+    within = {**base, "noise_result": _noise(False), "has_offsetting": True}
+    assert (
+        step_compute_confidence(**{**within, "offsetting_outside_normal": True})[0] == "Medium"
+    )  # M2a
+    assert step_compute_confidence(**within)[0] == "Low"  # L5 without the detector
+    blocked = {**base, "has_offsetting": True, "rate_effect_dominant": True}
+    assert step_compute_confidence(**blocked)[0] != "High"  # H2 never with offsetting

@@ -1,7 +1,6 @@
 """The engine must give identical Evidence regardless of hash seed or call order."""
 
 import hashlib
-import json
 import os
 import subprocess
 import sys
@@ -44,7 +43,12 @@ print(hashlib.sha256(json.dumps(out, sort_keys=True).encode()).hexdigest())
 def _digest(hashseed: str) -> str:
     env = {**os.environ, "PYTHONHASHSEED": hashseed, "PYTHONPATH": f"{ROOT / 'backend'}:{ROOT}"}
     res = subprocess.run(
-        [sys.executable, "-c", SCRIPT], capture_output=True, text=True, env=env, cwd=ROOT, check=True
+        [sys.executable, "-c", SCRIPT],
+        capture_output=True,
+        text=True,
+        env=env,
+        cwd=ROOT,
+        check=True,
     )
     return res.stdout.strip()
 
@@ -58,7 +62,17 @@ def test_evidence_identical_under_three_hash_seeds() -> None:
 def test_naive_baseline_ranking_is_order_independent() -> None:
     from eval.baseline import NaiveBaseline
 
-    data = {"d": {"baseline_values": {"a": 1.0, "b": 1.0, "c": 1.0}, "current_values": {"a": 1.0, "b": 1.0, "c": 1.0}}}
+    data = {
+        "d": {
+            "baseline_values": {"a": 1.0, "b": 1.0, "c": 1.0},
+            "current_values": {"a": 1.0, "b": 1.0, "c": 1.0},
+        }
+    }
     first = NaiveBaseline().rank(data)
-    flipped = {"d": {"baseline_values": dict(reversed(list(data["d"]["baseline_values"].items()))), "current_values": dict(reversed(list(data["d"]["current_values"].items())))}}
+    flipped = {
+        "d": {
+            "baseline_values": dict(reversed(list(data["d"]["baseline_values"].items()))),
+            "current_values": dict(reversed(list(data["d"]["current_values"].items()))),
+        }
+    }
     assert NaiveBaseline().rank(flipped) == first
