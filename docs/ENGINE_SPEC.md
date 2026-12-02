@@ -1,4 +1,4 @@
-# Whence Explain Engine: Specification (engine v1.0.0)
+# Whence Explain Engine: Specification (engine v1.1.0)
 
 Source of truth for what the engine promises. Code: `backend/app/explain/`. Every threshold and
 confidence rule lives in `backend/app/explain/config.py`. Evidence carries `engine_version`
@@ -35,7 +35,7 @@ Key fields: `engine_version`, `evidence_schema_version`, windows and values, `de
 `is_complete`, plus Explain Detail v2 presentation fields (`dimension_waterfalls`,
 `dimension_shares`, `segment_lift`, `timing_strip`, `segment_comparison_table`,
 `ratio_decomposition`, `ruled_out_dimensions`, `confidence_breakdown`, `next_inquiries`).
-Schema version 2.0.
+Schema version 2.1 (adds `is_broad_based`).
 
 ## 5. Pipeline (10 steps)
 
@@ -66,64 +66,82 @@ Schema version 2.0.
 | new_segment | `new_segment.py` | medium severity, informational |
 | null_spike | `null_spike.py` | excludes the dimension; high severity, forces Low (L2) |
 | duplicate_jump | `duplicate_jump.py` | high severity, forces Low (L2) |
-| broad_based | `broad_based.py` | forces Low (L3) |
+| broad_based | `broad_based.py` | forces Low (L3); lift rule since 1.1.0 |
+| offsetting_outside_normal | `offsetting.py` | Medium instead of Low when offsetting segments are unusually large (M2a), 1.1.0 |
+| rate_effect_dominant | `rate_effect.py` | ratio metrics: suppresses broad-based, can give High (H2), 1.1.0 |
 | two_way | `two_way.py` | promotes lead driver, can give High (H1) |
 
 Each module's docstring is its one-paragraph spec; tests are in `tests/test_detectors.py`.
 
-## 7. Confidence rule table (evaluated in this order; defined in `config.CONFIDENCE_RULES`)
+## 7. Confidence rule table (first match wins; defined in `config.CONFIDENCE_RULES`)
 
-| Order | Rule | Outcome | Condition | Thresholds | Defined in |
-|---|---|---|---|---|---|
-| 1 | L1_incomplete | Low | current period partial | `is_complete` false | `pipeline.step_compute_confidence` |
-| 2 | L2_severe_data_quality | Low | any high-severity DQ issue | zero_drop, null_spike, duplicate_jump | same |
-| 3 | L3_broad_based | Low | broad decline | 4+ negative segments, each share < 0.38 | `detectors/broad_based.py` |
-| 4 | L4_seasonality | Low | routine cycle explains change | weekday share >= 0.75 | same as 1 |
-| 5 | L5_within_noise | Low | change within normal volatility | z < z_crit or rank < 90% of history | same |
-| 6 | L6_low_support | Low | lead segment too small | rows < `min_rows` | same |
-| 7 | M1_short_history | Medium | fewer than 8 history periods | < 8 | same |
-| 8 | H1_dominant_driver | High | one segment or two-way segment dominates, nothing offsets | share >= 0.50, or drill >= 0.60 | same |
-| 9 | M2_offsetting | Medium | opposing movements cancel | gross > 2.5x net | same |
-| 10 | M3_top3_or_top | Medium | top 3 together explain most | top-3 >= 0.60 or top >= 0.35 | same |
-| 11 | L7_no_explanation | Low | none of the above | | same |
+| Order | Rule | Outcome | Condition | Thresholds |
+|---|---|---|---|---|
+| 1 | L1_incomplete | Low | current period partial | `is_complete` false |
+| 2 | L2_severe_data_quality | Low | any high-severity DQ issue | zero_drop, null_spike, duplicate_jump |
+| 3 | L3_broad_based | Low | broad decline | total < 0, 4+ negative segments, none with lift >= 1.5; suppressed when the rate effect dominates a ratio metric |
+| 4 | L4_seasonality | Low | routine cycle explains change | weekday share >= 0.75 |
+| 5 | M2a_offsetting_outside_normal | Medium | offsetting segments unusually large although net change is within noise | largest offsetting segment robust z >= z_crit |
+| 6 | L5_within_noise | Low | change within normal volatility | z < z_crit or rank < 90% of history |
+| 7 | L6_low_support | Low | lead segment too small | rows < `min_rows` |
+| 8 | M1_short_history | Medium | fewer than 8 history periods | < 8 |
+| 9 | H2_rate_effect_dominant | High | ratio metric, rate effect explains the change, no offsetting | summed rate effect share >= 0.80 |
+| 10 | H1_dominant_driver | High | one segment or two-way segment dominates, nothing offsets | share >= 0.50, or drill >= 0.60 |
+| 11 | M2_offsetting | Medium | opposing movements cancel | gross > 2.5x net |
+| 12 | M3_top3_or_top | Medium | top 3 together explain most | top-3 >= 0.60 or top >= 0.35 |
+| 13 | L7_no_explanation | Low | none of the above | |
 
-Rationale per rule is in `config.py`. `tests/test_detectors.py::test_every_confidence_rule_outcome_is_reachable` exercises each.
+Rationale per rule is in `config.py`. `tests/test_detectors.py` exercises each outcome.
 
-## 8. Known limitations (as of 1.0.0)
+### Broad decline (T8 definition)
+A broad decline is handled correctly only if ALL hold: confidence is Low; the evidence is flagged `is_broad_based`; no segment is
+called "the driver" in the headline, summary or narrative (the fallback narrative names none at Low); any listing is labelled
+"Largest movers, not causes" with each segment's lift next to it. The bench scores the first two; the last two are narrative/UI
+items (see limitations).
 
-- **N6 broad decline**: 11 of 12 fresh-seed runs are Low, one returned Medium naming Google Organic (wrong Medium). Target T8 not met.
-- **Under-confidence**: discount day (S3), price fall (S6) and offsetting (S12) scenarios return Low although their scenario files
-  expect High or Medium. This is safe (no wrong High) but means Medium has almost no support in the benchmark (n=1).
-- The hit definition for rate and mix scenarios (`rate_effect`, `mix_effect`) accepts "dominates", not "dominates and has the
-  expected sign". The N3 scorer should require mix dominant and rate negative (open item from the close-out list).
-- At Low confidence ranked movers are still returned (`no_driver_lists_nothing` is informational, not a target).
-- Feedback exports from a thumbs-down are unlabelled until the analyst supplies the right answer; stored Evidence cannot be re-run
-  because inputs are not stored.
-- Synthetic scenarios are written by the same author as the engine; the real-data golden set (`eval/golden/`) is the independent check
-  and is still unlabelled for Olist.
+## 8. Known limitations (as of 1.1.0)
+
+- **Dashboard path gaps** (`tests/test_dashboard_engine_parity.py`, strict xfails): the product never passes `is_partial` or
+  `weekday_effect_share` (partial-period and weekday-seasonality checks do not run), uses `min_rows=10` where the benchmark uses 20,
+  and cannot detect a duplicate load that is not an exact 2.0x daily duplicate (+14.3% is indistinguishable from growth).
+  Ratio metrics are not parity-tested: the dashboard passes values and row counts where the engine needs numerators and denominators.
+- **T1 not met**: 3 of 1277 runs are High with the correct driver on N1 (a 10% category fall) where the scenario file expects Low
+  (seeds 2024, 7777, 591558). Expected answers were not edited; a decision is needed whether High is acceptable at a 10% effect.
+- **NumberChecker** tolerance is 2% relative or 1.5 absolute, not rounding at the displayed precision, and invented segment names are
+  not checked (strict xfails in `tests/test_number_checker_named.py`).
+- "Largest movers, not causes" labelling and lift display in the Explain dialog are not implemented yet.
+- At Low confidence ranked movers are still returned (`no_driver_lists_nothing` is informational).
+- Rate/mix scenario hits use "dominates", not "dominates and has the expected sign" (N3 scorer).
+- Synthetic scenarios share the engine author's blind spots; the golden set (`eval/golden/`) is the independent check and the Olist cases are still unlabelled.
+- Hit rate is 100% even at a 5% planted effect because the generator has no per-segment noise; the High-confidence rate is what
+  separates effect sizes (for example category drop: 40% High at 5%, 100% at 10% and above).
 
 ## 9. Targets and benchmark
 
-Run `make engine-bench`. 19 scenarios x 12 sealed release seeds (`eval/seeds.json`, release set "1.0.0") = 228 runs,
-through `build_explain_inputs`. Wilson 95% intervals. `docs/engine_baseline.json` is the saved baseline;
-`make engine-check` (part of `make check`) fails if any metric or per-scenario result gets worse.
+`make engine-bench`: 1277 runs through `build_explain_inputs` with Wilson 95% intervals: release set (19 scenarios x 12 sealed seeds,
+228), extra dev (80) and fresh (120) seeds for the broad-decline, ratio and offsetting cases, legacy eval seeds (209), the 200-seed
+noise sweep x 2 control scenarios (400) and the 240-run effect-size sweep. Calibration (T1, T6, T7) uses the union.
+`docs/engine_baseline.json` is the baseline; `make engine-check` (part of `make check`) fails if any metric or per-scenario result
+gets worse. A target with fewer than 30 runs is reported "not evaluable".
 
-| Id | Target | Today (228 runs) | Status |
-|---|---|---|---|
-| T1 | Wrong High: 0 across >= 200 runs, upper 95% bound <= 1.9% | 0/228, upper 1.66% | MET |
-| T2 | Noise false alarms <= 2% | 0/12 | MET |
-| T3 | Top-1 >= 95% for planted effects >= 20% | 108/108 | MET |
-| T4 | Top-3 >= 95% for planted effects >= 10% | 120/120 | MET |
-| T5 | Controls correctly declined 100% | 24/24 | MET |
-| T6 | High confidence right >= 99% | 84/84 | MET |
-| T7 | Medium confidence right >= 90% | 0/1 (the one Medium was a wrong N6 result) | NOT MET (n too small, and the single case is wrong) |
-| T8 | Broad decline declined (Low) >= 95% | 11/12 = 91.7% | NOT MET |
+| Id | Target | Today (1.1.0) | Status | 1.0.0 before |
+|---|---|---|---|---|
+| T1 | zero wrong High, upper 95% bound <= 1.9% | 3/1277, upper 0.7% | NOT MET | 3/1068 (N1 only) |
+| T2 | noise false alarms <= 2% | 0/223, upper 1.7% | MET | 0/212 |
+| T3 | top-1 >= 95% for effects >= 20% | 477/477 | MET | 378/378 |
+| T4 | top-3 >= 95% for effects >= 10% | 560/560 | MET | 450/450 |
+| T5 | controls declined 100% | 446/446 | MET | 424/424 |
+| T6 | High right >= 99% | 468/471 = 99.4% | MET | 179/182 |
+| T7 | Medium right >= 90% | 73/73 | MET | 0/19, 19 wrong (all N6) |
+| T8 | broad decline Low and flagged >= 95% | 73/73 | MET | 43/62 = 69.3% |
 
-Latency of `run_from_data`: p50 about 0.18 ms, p95 about 0.2 ms (recorded, not gated: machine dependent).
+Latency of `run_from_data` p50 0.2 ms. End to end (`python -m eval.e2e_latency`, `stream_explain` including warehouse queries and
+its built-in 0.29 s of UI pacing sleeps): DuckDB 200k rows about 0.38 s; mocked BigQuery 2.2 s at 300 ms/query and 6.5 s at
+1000 ms/query. The 6 queries run sequentially.
 
-Seed policy: dev seeds `[42, 101, 2024]` are for tuning. Legacy test seeds and the close-out seeds are retired from tuning.
-The release set is generated once per release with `random.Random("whence-engine-<version>-release-seeds")`, never used for
-tuning, and replaced (not reused) at the next release.
+Seed policy: dev seeds (`[42, 101, 2024]` and the `*_dev` extras) may be used for tuning; the release set, `*_fresh` extras and the
+close-out seeds are never tuned on. Thresholds for 1.1.0 (lift 1.5, rate share 0.80, offsetting z_crit) were set a priori and not
+tuned.
 
 ## 10. Change policy
 

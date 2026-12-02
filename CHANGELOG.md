@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Engine v1.1.0 (behaviour changes, each with a failing case added first)
+
+#### Fixed
+- **Broad declines no longer name a driver (N6)**: a negative segment counts as a driver only if its share of the change is at least 1.5x its share of the baseline. 19 of 62 broad-decline runs were wrong Medium (all naming Google Organic); now 73/73 Low and flagged `is_broad_based`.
+- **Ratio metrics (S3 discount day, S6 price fall)** reach High when the rate effect explains at least 80% of the change; **offsetting effects (S12)** reach Medium when the offsetting segments are unusually large although the net change is within noise.
+- **Determinism**: segment keys and ties are ordered explicitly; Evidence is identical under different `PYTHONHASHSEED` values (it was not).
+- **Dashboard Explain path**: driver SQL no longer nests aggregates (every driver query failed for numerators like `SUM(x)`, so Explain returned no drivers); the engine now receives two-way grids and null-share summaries; history deltas exclude the target change and later periods.
+
+#### Added
+- Benchmark extended to 1277 runs (calibration union, 200-seed noise sweep, effect-size sweep), `not evaluable` target status, strict zero wrong High.
+- Dashboard-vs-engine parity tests, named NumberChecker tests, fixture-driven Explain number grounding test, real Playwright happy path, `eval/e2e_latency.py`.
+- Evidence schema 2.1: `is_broad_based`.
+
 ### Engine v1.0.0 lock (no behaviour change)
 
 #### Added
