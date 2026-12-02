@@ -1,9 +1,38 @@
 import uuid
 from typing import Any, Literal
 
+from app.explain.config import (
+    ENGINE_VERSION,
+    EVIDENCE_SCHEMA_VERSION,
+    HIGH_DRILL_SHARE,
+    HIGH_TOP_SHARE,
+    HISTORY_RANK_FRACTION,
+    MAD_EPSILON,
+    MAD_NORMAL_SCALE,
+    MAX_DRIVERS_IN_EVIDENCE,
+    MAX_OFFSETTING_IN_EVIDENCE,
+    MEDIUM_TOP3_SHARE,
+    MEDIUM_TOP_SHARE,
+    MIN_HISTORY_FOR_NOISE,
+    SEASONALITY_EXPLAINS_SHARE,
+    SEASONALITY_PATTERN_SHARE,
+    SHORT_HISTORY_PERIODS,
+    TWO_WAY_TARGET_SHARE,
+    Z_WHEN_HISTORY_INSUFFICIENT,
+    Z_WHEN_MAD_ZERO_AND_CHANGED,
+    z_critical,
+)
 from app.explain.contribution import (
     compute_additive_contributions,
     compute_ratio_rate_mix_split,
+)
+from app.explain.detectors import (
+    DRIVER_DETECTORS,
+    detect_duplicate_jump,
+    detect_null_spikes,
+    detect_partial_period,
+    detect_two_way,
+    is_dimension_corrupted,
 )
 from app.explain.models import (
     CheckStatus,
@@ -45,24 +74,8 @@ def step_completeness_check(
     is_partial: bool,
     reason: str | None = None,
 ) -> tuple[bool, PipelineCheckRecord]:
-    """Step 2: Flag partial current periods (today, missing hours/days, late-arriving data)."""
-    if is_partial:
-        check = PipelineCheckRecord(
-            name="completeness",
-            status="warning",
-            message=reason
-            or "Current period is incomplete. Comparing like with like or flagging partial data.",
-            details={"is_complete": False},
-        )
-        return False, check
-
-    check = PipelineCheckRecord(
-        name="completeness",
-        status="pass",
-        message="Window data is complete and comparable.",
-        details={"is_complete": True},
-    )
-    return True, check
+    """Step 2: Flag partial current periods (see detectors/partial_period.py)."""
+    return detect_partial_period(is_partial, reason)
 
 
 def step_size_and_noise_check(
@@ -77,13 +90,13 @@ def step_size_and_noise_check(
     Generates plain-language comparison string, e.g. 'larger than 24 of the last 26 weekly changes'.
     """
     n = len(history_deltas)
-    if n < 3:
+    if n < MIN_HISTORY_FOR_NOISE:
         # Insufficient history
         res = NoiseCheckResult(
             is_outside_normal_range=True,
             median_delta=round(current_delta, 4),
             mad_delta=0.0,
-            z_score=2.0,
+            z_score=Z_WHEN_HISTORY_INSUFFICIENT,
             rank_summary=f"Insufficient history ({n} periods available).",
             history_periods_count=n,
         )
@@ -110,29 +123,23 @@ def step_size_and_noise_check(
         mad = (abs_deviations[mid - 1] + abs_deviations[mid]) / 2.0
 
     # Robust z-score using 1.4826 scale factor for normal consistency
-    if mad > 1e-9:
-        z_score = abs(current_delta - median_val) / (1.4826 * mad)
+    if mad > MAD_EPSILON:
+        z_score = abs(current_delta - median_val) / (MAD_NORMAL_SCALE * mad)
     else:
-        z_score = 0.0 if abs(current_delta - median_val) < 1e-9 else 3.0
+        z_score = (
+            0.0 if abs(current_delta - median_val) < MAD_EPSILON else Z_WHEN_MAD_ZERO_AND_CHANGED
+        )
 
     # Rank count: how many historical absolute deltas are strictly smaller than current absolute delta
     smaller_count = sum(1 for d in history_deltas if abs(d) < abs(current_delta))
     rank_summary = f"larger than {smaller_count} of the last {n} comparable period changes"
 
     # Multiplicity correction: Bonferroni-adjusted critical z across dimensions
-    num_dims = max(1, num_dimensions_searched)
-    if num_dims == 1:
-        z_crit = 1.96
-    elif num_dims == 2:
-        z_crit = 2.24
-    elif num_dims == 3:
-        z_crit = 2.39
-    elif num_dims == 4:
-        z_crit = 2.50
-    else:
-        z_crit = 2.58
+    z_crit = z_critical(num_dimensions_searched)
 
-    is_outside = (z_score >= z_crit) and (n < 8 or smaller_count >= int(0.90 * n))
+    is_outside = (z_score >= z_crit) and (
+        n < SHORT_HISTORY_PERIODS or smaller_count >= int(HISTORY_RANK_FRACTION * n)
+    )
 
     res = NoiseCheckResult(
         is_outside_normal_range=is_outside,
@@ -160,8 +167,8 @@ def step_seasonality_check(
     weekday_effect_share: float = 0.0,
 ) -> tuple[SeasonalityResult, PipelineCheckRecord]:
     """Step 4: Check weekday and seasonal patterns. If baseline choice explains change, flag it."""
-    explains = weekday_effect_share >= 0.75
-    has_pattern = weekday_effect_share >= 0.40
+    explains = weekday_effect_share >= SEASONALITY_EXPLAINS_SHARE
+    has_pattern = weekday_effect_share >= SEASONALITY_PATTERN_SHARE
 
     if explains:
         note = "Baseline weekday pattern accounts for the majority of observed movement."
@@ -202,9 +209,7 @@ def step_driver_search(
     for dim_name, ddata in dimension_data.items():
         # If dimension experienced a severe null spike, exclude its segments from being blamed (per N5)
         if dimension_summaries:
-            s = dimension_summaries.get(dim_name, {})
-            null_increase = s.get("current_null_pct", 0.0) - s.get("baseline_null_pct", 0.0)
-            if null_increase > 0.15:
+            if is_dimension_corrupted(dimension_summaries.get(dim_name, {})):
                 continue
         if metric_type == "additive":
             contribs, offsets, has_off = compute_additive_contributions(
@@ -252,68 +257,10 @@ def step_two_way_drill(
     two_way_data: dict[tuple[str, str], dict[str, Any]] | None,
     total_delta: float,
     min_rows: int = 20,
-    target_share: float = 0.60,
+    target_share: float = TWO_WAY_TARGET_SHARE,
 ) -> tuple[DrillFinding | None, PipelineCheckRecord]:
-    """
-    Step 6: Greedy search over two-way combinations of top dimensions to find
-    the smallest segment explaining at least target_share (default 60%) of the change.
-    """
-    if not two_way_data or abs(total_delta) < 1e-9:
-        check = PipelineCheckRecord(
-            name="two_way_drill",
-            status="pass",
-            message="No two-way drill required or data unavailable.",
-        )
-        return None, check
-
-    best_finding: DrillFinding | None = None
-
-    for (dim_a, dim_b), grid in two_way_data.items():
-        # grid contains cross-segments: key=(val_a, val_b)
-        base_vals = grid.get("baseline", {})
-        curr_vals = grid.get("current", {})
-        counts = grid.get("counts", {})
-
-        for combo_key, curr_val in curr_vals.items():
-            base_val = base_vals.get(combo_key, 0.0)
-            delta = curr_val - base_val
-            share = delta / total_delta
-            curr_cnt = counts.get(combo_key, 0)
-            base_cnt = int(base_val)
-
-            if max(curr_cnt, base_cnt) >= min_rows and share >= target_share:
-                val_a, val_b = combo_key if isinstance(combo_key, tuple) else (str(combo_key), "")
-                finding = DrillFinding(
-                    id=str(uuid.uuid4()),
-                    dimensions=[dim_a, dim_b],
-                    segment_values={dim_a: str(val_a), dim_b: str(val_b)},
-                    current_value=round(curr_val, 4),
-                    baseline_value=round(base_val, 4),
-                    contribution_amount=round(delta, 4),
-                    share_of_change=round(share, 4),
-                    depth=2,
-                    row_count=max(curr_cnt, base_cnt),
-                )
-                if best_finding is None or abs(finding.share_of_change) > abs(
-                    best_finding.share_of_change
-                ):
-                    best_finding = finding
-
-    if best_finding:
-        check = PipelineCheckRecord(
-            name="two_way_drill",
-            status="pass",
-            message=f"Two-way drill found segment {best_finding.segment_values} explaining {best_finding.share_of_change * 100:.1f}% of change.",
-            details=best_finding.model_dump(),
-        )
-    else:
-        check = PipelineCheckRecord(
-            name="two_way_drill",
-            status="pass",
-            message="No two-way segment reached the 60% concentration threshold.",
-        )
-
-    return best_finding, check
+    """Step 6: Two-way drill (see detectors/two_way.py)."""
+    return detect_two_way(two_way_data, total_delta, min_rows, target_share)
 
 
 def step_data_quality_scan(
@@ -326,61 +273,18 @@ def step_data_quality_scan(
     """
     issues: list[DataQualityIssue] = []
 
-    # 1. Check for zero drops (fell to 0 from significant volume)
     for d in drivers:
-        if d.baseline_value > 0 and d.current_value == 0 and d.row_count_baseline >= 30:
-            issues.append(
-                DataQualityIssue(
-                    id=str(uuid.uuid4()),
-                    issue_type="zero_drop",
-                    dimension=d.dimension,
-                    segment_value=d.segment_value,
-                    description=f"Segment '{d.segment_value}' dropped to 0 from baseline of {d.baseline_value} (possible tracking or pipeline break).",
-                    severity="high",
-                )
-            )
-        elif d.baseline_value == 0 and d.current_value > 0 and d.row_count_current >= 30:
-            issues.append(
-                DataQualityIssue(
-                    id=str(uuid.uuid4()),
-                    issue_type="appearance_from_nothing",
-                    dimension=d.dimension,
-                    segment_value=d.segment_value,
-                    description=f"Segment '{d.segment_value}' appeared from 0 to {d.current_value} in current period.",
-                    severity="medium",
-                )
-            )
+        for detect in DRIVER_DETECTORS:
+            issue = detect(d)
+            if issue is not None:
+                issues.append(issue)
+                break
 
-    # 2. Check null spikes from dimension summaries
     if dimension_summaries:
-        for dim, s in dimension_summaries.items():
-            if dim in ("_meta", "all"):
-                continue
-            base_null_pct = s.get("baseline_null_pct", 0.0)
-            curr_null_pct = s.get("current_null_pct", 0.0)
-            if curr_null_pct - base_null_pct > 0.15:
-                issues.append(
-                    DataQualityIssue(
-                        id=str(uuid.uuid4()),
-                        issue_type="null_spike",
-                        dimension=dim,
-                        description=f"Null values in dimension '{dim}' spiked from {base_null_pct * 100:.1f}% to {curr_null_pct * 100:.1f}%.",
-                        severity="high",
-                    )
-                )
-
-        if dimension_summaries.get("_meta", {}).get("is_duplicate_load") or dimension_summaries.get(
-            "all", {}
-        ).get("duplicate_jump"):
-            issues.append(
-                DataQualityIssue(
-                    id=str(uuid.uuid4()),
-                    issue_type="duplicate_jump",
-                    dimension="all",
-                    description="Duplicate load detected: all rows for one period were loaded twice.",
-                    severity="high",
-                )
-            )
+        issues.extend(detect_null_spikes(dimension_summaries))
+        dup = detect_duplicate_jump(dimension_summaries)
+        if dup is not None:
+            issues.append(dup)
 
     status: CheckStatus = (
         "fail" if any(i.severity == "high" for i in issues) else ("warning" if issues else "pass")
@@ -466,7 +370,7 @@ def step_compute_confidence(
             f"Top segment '{top_driver.segment_value}' has low sample support (< min rows).",
         )
 
-    if noise_result.history_periods_count < 8:
+    if noise_result.history_periods_count < SHORT_HISTORY_PERIODS:
         return (
             "Medium",
             "Not enough history to judge normal variation (fewer than 8 periods); confidence capped at Medium.",
@@ -476,13 +380,13 @@ def step_compute_confidence(
     top_share = top_driver.share_of_change if top_driver else 0.0
     drill_share = top_drill.share_of_change if top_drill else 0.0
 
-    if (top_share >= 0.50 or drill_share >= 0.60) and not has_offsetting:
+    if (top_share >= HIGH_TOP_SHARE or drill_share >= HIGH_DRILL_SHARE) and not has_offsetting:
         lead = (
             top_driver.segment_value
-            if (top_share >= 0.50 and top_driver)
+            if (top_share >= HIGH_TOP_SHARE and top_driver)
             else (str(top_drill.segment_values) if top_drill else "")
         )
-        share_val = top_share if top_share >= 0.50 else drill_share
+        share_val = top_share if top_share >= HIGH_TOP_SHARE else drill_share
         return (
             "High",
             f"Segment '{lead}' explains {share_val * 100:.1f}% of change, movement exceeds normal volatility ({noise_result.rank_summary}), and data is complete.",
@@ -490,7 +394,7 @@ def step_compute_confidence(
 
     # Medium triggers
     top_3_sum = sum(d.share_of_change for d in top_3_drivers)
-    if top_3_sum >= 0.60 or has_offsetting or top_share >= 0.35:
+    if top_3_sum >= MEDIUM_TOP3_SHARE or has_offsetting or top_share >= MEDIUM_TOP_SHARE:
         if has_offsetting:
             return (
                 "Medium",
@@ -543,6 +447,8 @@ def step_assemble_evidence(
     seg_lift = segment_lift or {}
     return Evidence(
         id=str(uuid.uuid4()),
+        engine_version=ENGINE_VERSION,
+        evidence_schema_version=EVIDENCE_SCHEMA_VERSION,
         metric_name=metric_name,
         metric_type=metric_type,
         time_grain=time_grain,
@@ -552,8 +458,8 @@ def step_assemble_evidence(
         current_value=round(current_value, 4),
         delta=round(delta, 4),
         percent_change=round(pct_change, 2),
-        drivers=drivers[:15],
-        offsetting_effects=offsetting[:10],
+        drivers=drivers[:MAX_DRIVERS_IN_EVIDENCE],
+        offsetting_effects=offsetting[:MAX_OFFSETTING_IN_EVIDENCE],
         has_offsetting_effects=has_offsetting,
         top_drill=top_drill,
         checks_run=checks_run,

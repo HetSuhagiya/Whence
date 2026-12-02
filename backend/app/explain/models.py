@@ -84,6 +84,8 @@ class SeasonalityResult(BaseModel):
 
 class Evidence(BaseModel):
     id: str
+    engine_version: str = ""
+    evidence_schema_version: str = ""
     metric_name: str
     metric_type: Literal["additive", "ratio"]
     time_grain: str

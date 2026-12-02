@@ -1,9 +1,17 @@
 from typing import Any, Literal
 
+from app.explain.config import (
+    BROAD_RISE_LIFT_MAX,
+    BROAD_RISE_LIFT_MIN,
+    RULED_OUT_SHARE,
+    TIMING_PEAK_SHARE,
+    TWO_WAY_PROMOTE_SHARE,
+)
 from app.explain.contribution import (
     compute_additive_contributions,
     compute_ratio_rate_mix_split,
 )
+from app.explain.detectors import detect_broad_based
 from app.explain.interface import QueryRunnerProtocol
 from app.explain.models import ContextEvent, Evidence
 from app.explain.pipeline import (
@@ -110,7 +118,7 @@ class ExplainEngine:
         checks_run.append(c_drill)
 
         # If a 2-way segment isolates >= 60% of change, prioritize it as lead driver
-        if top_drill and top_drill.share_of_change >= 0.60:
+        if top_drill and top_drill.share_of_change >= TWO_WAY_PROMOTE_SHARE:
             two_way_label = ":".join(top_drill.segment_values.values())
             from app.explain.models import DriverContribution
 
@@ -152,15 +160,7 @@ class ExplainEngine:
         checks_run.append(c_events)
 
         # Detect broad-based decline (no single driver stands out across >= 4 segments)
-        is_broad = False
-        if (
-            len(drivers) >= 4
-            and total_delta < 0
-            and not (top_drill and top_drill.share_of_change >= 0.60)
-        ):
-            neg_shares = [d.share_of_change for d in drivers if d.direction == "negative"]
-            if len(neg_shares) >= 4 and all(s < 0.38 for s in neg_shares):
-                is_broad = True
+        is_broad = detect_broad_based(drivers, total_delta, top_drill)
 
         # 9. Confidence
         top_driver = drivers[0] if drivers else None
@@ -243,8 +243,10 @@ class ExplainEngine:
         ruled_out_dimensions = [
             dim
             for dim, share in dimension_shares.items()
-            if share < 0.15
-            and not any(c.share_of_change >= 0.15 for c in dimension_waterfalls.get(dim, []))
+            if share < RULED_OUT_SHARE
+            and not any(
+                c.share_of_change >= RULED_OUT_SHARE for c in dimension_waterfalls.get(dim, [])
+            )
         ]
 
         is_broad_rise = False
@@ -252,7 +254,9 @@ class ExplainEngine:
             lifts = [
                 segment_lift.get(d.dimension, {}).get(d.segment_value, 1.0) for d in drivers[:5]
             ]
-            if lifts and all(0.70 <= lift_val <= 1.30 for lift_val in lifts):
+            if lifts and all(
+                BROAD_RISE_LIFT_MIN <= lift_val <= BROAD_RISE_LIFT_MAX for lift_val in lifts
+            ):
                 is_broad_rise = True
 
         timing_strip = []
@@ -321,7 +325,7 @@ class ExplainEngine:
             max_day = max(timing_strip, key=lambda x: abs(_to_float(x.get("share_of_change", 0.0))))
             peak_share: float = abs(_to_float(max_day.get("share_of_change", 0.0)))
             peak_lbl = str(max_day.get("label") or max_day.get("date"))
-            if peak_share >= 0.35:
+            if peak_share >= TIMING_PEAK_SHARE:
                 peak_pct = int(round(peak_share * 100))
                 timing_summary = f"{peak_pct}% of the change was concentrated on {peak_lbl}"
             elif len(timing_strip) > 1:
