@@ -325,3 +325,21 @@ describe("Ticket 004: Explain Detail v2 UI Components", () => {
     expect(screen.getByTestId("confidence-scorecard")).toBeInTheDocument();
   });
 });
+
+describe("Explain feedback capture", () => {
+  it("submits verdict, note and the full Evidence snapshot", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ id: "f1" }) });
+    vi.stubGlobal("fetch", fetchMock);
+    const { ExplainFeedback } = await import("@/components/dashboard/ExplainFeedback");
+    const { waitFor } = await import("@testing-library/react");
+    const evidence = { engine_version: "1.0.0", confidence: "High", drivers: [] };
+    render(<ExplainFeedback evidence={evidence} dashboardId="d1" chartId="c1" />);
+    fireEvent.click(screen.getByTestId("feedback-down"));
+    fireEvent.change(screen.getByTestId("feedback-note"), { target: { value: "wrong week" } });
+    fireEvent.click(screen.getByTestId("feedback-submit"));
+    await waitFor(() => expect(screen.getByTestId("feedback-saved")).toBeTruthy());
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(body).toMatchObject({ verdict: "down", note: "wrong week", evidence, chart_id: "c1" });
+    vi.unstubAllGlobals();
+  });
+});

@@ -18,6 +18,7 @@ import { SegmentComparisonTable, type SegmentComparisonRow } from "./SegmentComp
 import { RatioDecompositionPanel, type RatioDecompositionData } from "./RatioDecompositionPanel";
 import { ConfidenceScorecard, type ConfidenceCheckItem } from "./ConfidenceScorecard";
 import { NextInquiriesList } from "./NextInquiriesList";
+import { ExplainFeedback } from "./ExplainFeedback";
 
 export interface DriverFinding {
   id?: string;
@@ -683,6 +684,12 @@ export function ExplainDialog({
                     </div>
                   </div>
                 )}
+
+                <ExplainFeedback
+                  evidence={evidence as unknown as Record<string, unknown>}
+                  dashboardId={dashboardId}
+                  chartId={chartId}
+                />
               </div>
             </>
           )}

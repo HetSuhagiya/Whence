@@ -798,4 +798,20 @@ export const api = {
     if (!res.ok) throw await parseApiError(res, "Failed to preview dimension");
     return res.json();
   },
+
+  async submitExplainFeedback(req: {
+    verdict: "up" | "down";
+    note?: string;
+    evidence: Record<string, unknown>;
+    dashboard_id?: string;
+    chart_id?: string;
+  }): Promise<{ id: string }> {
+    const res = await fetch(`${API_BASE}/explain-feedback`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(req),
+    });
+    if (!res.ok) throw await parseApiError(res, "Failed to save feedback");
+    return res.json();
+  },
 };
