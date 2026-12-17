@@ -1,0 +1,17 @@
+id: olist_ordinary_week_may_2017
+source: olist
+recorded_name: "(b2) Ordinary Week 2 (May 2017)"
+metric: revenue
+window:
+  grain: week
+  start: "2017-05-15"
+  end: "2017-05-21"
+baseline:
+  start: "2017-05-08"
+  end: "2017-05-14"
+# Fill in after looking at the data. Either the string "none" (an analyst would expect
+# nothing unusual / no single cause) or a list of segment names expected among the top drivers.
+expected: null
+status: unlabelled
+notes: >-
+  unlabelled, awaiting the user's expectations. Ordinary May 2017 week.

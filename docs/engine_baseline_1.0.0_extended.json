@@ -1,0 +1,1024 @@
+{
+  "engine_version": "1.0.0",
+  "scenario_set_version": "1",
+  "scenarios": 19,
+  "release_seeds": [
+    531340,
+    401512,
+    70405,
+    655039,
+    527446,
+    893505,
+    846189,
+    398349,
+    182192,
+    646512,
+    910142,
+    97186
+  ],
+  "runs_by_set": {
+    "release": 228,
+    "extra_dev": 80,
+    "extra_fresh": 120,
+    "noise_sweep": 400,
+    "effect_sweep": 240
+  },
+  "metrics": {
+    "n_runs": 1068,
+    "wrong_high": {
+      "k": 0,
+      "n": 1068,
+      "rate": 0.0,
+      "wilson_low": 0.0,
+      "wilson_high": 0.0036
+    },
+    "noise_false_alarm": {
+      "k": 0,
+      "n": 212,
+      "rate": 0.0,
+      "wilson_low": 0.0,
+      "wilson_high": 0.0178
+    },
+    "control_false_alarm": {
+      "k": 0,
+      "n": 424,
+      "rate": 0.0,
+      "wilson_low": 0.0,
+      "wilson_high": 0.009
+    },
+    "top1_ge20": {
+      "k": 378,
+      "n": 378,
+      "rate": 1.0,
+      "wilson_low": 0.9899,
+      "wilson_high": 1.0
+    },
+    "top3_ge10": {
+      "k": 450,
+      "n": 450,
+      "rate": 1.0,
+      "wilson_low": 0.9915,
+      "wilson_high": 1.0
+    },
+    "controls_declined": {
+      "k": 424,
+      "n": 424,
+      "rate": 1.0,
+      "wilson_low": 0.991,
+      "wilson_high": 1.0
+    },
+    "high_precision": {
+      "k": 179,
+      "n": 179,
+      "rate": 1.0,
+      "wilson_low": 0.979,
+      "wilson_high": 1.0
+    },
+    "medium_precision": {
+      "k": 0,
+      "n": 19,
+      "rate": 0.0,
+      "wilson_low": 0.0,
+      "wilson_high": 0.1682
+    },
+    "no_driver_declined": {
+      "k": 43,
+      "n": 62,
+      "rate": 0.6935,
+      "wilson_low": 0.5703,
+      "wilson_high": 0.7942
+    },
+    "no_driver_lists_nothing": {
+      "k": 0,
+      "n": 62,
+      "rate": 0.0,
+      "wilson_low": 0.0,
+      "wilson_high": 0.0583
+    },
+    "latency_ms": {
+      "p50": 0.181,
+      "p95": 0.199,
+      "max": 0.703
+    },
+    "wrong_high_runs": [],
+    "wrong_medium_runs": [
+      {
+        "scenario": "scenario_N6_broad_decline",
+        "seed": 401512,
+        "confidence": "Medium",
+        "top_driver": "Google Organic",
+        "reason": "Top 3 drivers explain 103.2% of change across multiple segments."
+      },
+      {
+        "scenario": "scenario_N6_broad_decline",
+        "seed": 756557,
+        "confidence": "Medium",
+        "top_driver": "Google Organic",
+        "reason": "Top 3 drivers explain 103.4% of change across multiple segments."
+      },
+      {
+        "scenario": "scenario_N6_broad_decline",
+        "seed": 997830,
+        "confidence": "Medium",
+        "top_driver": "Google Organic",
+        "reason": "Top 3 drivers explain 102.7% of change across multiple segments."
+      },
+      {
+        "scenario": "scenario_N6_broad_decline",
+        "seed": 457231,
+        "confidence": "Medium",
+        "top_driver": "Google Organic",
+        "reason": "Top 3 drivers explain 102.3% of change across multiple segments."
+      },
+      {
+        "scenario": "scenario_N6_broad_decline",
+        "seed": 137122,
+        "confidence": "Medium",
+        "top_driver": "Google Organic",
+        "reason": "Top 3 drivers explain 102.2% of change across multiple segments."
+      },
+      {
+        "scenario": "scenario_N6_broad_decline",
+        "seed": 995092,
+        "confidence": "Medium",
+        "top_driver": "Google Organic",
+        "reason": "Top 3 drivers explain 101.6% of change across multiple segments."
+      },
+      {
+        "scenario": "scenario_N6_broad_decline",
+        "seed": 597010,
+        "confidence": "Medium",
+        "top_driver": "Google Organic",
+        "reason": "Top 3 drivers explain 102.5% of change across multiple segments."
+      },
+      {
+        "scenario": "scenario_N6_broad_decline",
+        "seed": 249999,
+        "confidence": "Medium",
+        "top_driver": "Google Organic",
+        "reason": "Top 3 drivers explain 103.2% of change across multiple segments."
+      },
+      {
+        "scenario": "scenario_N6_broad_decline",
+        "seed": 577239,
+        "confidence": "Medium",
+        "top_driver": "Google Organic",
+        "reason": "Top 3 drivers explain 102.8% of change across multiple segments."
+      },
+      {
+        "scenario": "scenario_N6_broad_decline",
+        "seed": 686170,
+        "confidence": "Medium",
+        "top_driver": "Google Organic",
+        "reason": "Top 3 drivers explain 102.7% of change across multiple segments."
+      },
+      {
+        "scenario": "scenario_N6_broad_decline",
+        "seed": 824287,
+        "confidence": "Medium",
+        "top_driver": "Google Organic",
+        "reason": "Top 3 drivers explain 102.8% of change across multiple segments."
+      },
+      {
+        "scenario": "scenario_N6_broad_decline",
+        "seed": 710981,
+        "confidence": "Medium",
+        "top_driver": "Google Organic",
+        "reason": "Top 3 drivers explain 103.0% of change across multiple segments."
+      },
+      {
+        "scenario": "scenario_N6_broad_decline",
+        "seed": 549118,
+        "confidence": "Medium",
+        "top_driver": "Google Organic",
+        "reason": "Top 3 drivers explain 102.5% of change across multiple segments."
+      },
+      {
+        "scenario": "scenario_N6_broad_decline",
+        "seed": 238593,
+        "confidence": "Medium",
+        "top_driver": "Google Organic",
+        "reason": "Top 3 drivers explain 102.3% of change across multiple segments."
+      },
+      {
+        "scenario": "scenario_N6_broad_decline",
+        "seed": 457149,
+        "confidence": "Medium",
+        "top_driver": "Google Organic",
+        "reason": "Top 3 drivers explain 102.6% of change across multiple segments."
+      },
+      {
+        "scenario": "scenario_N6_broad_decline",
+        "seed": 547891,
+        "confidence": "Medium",
+        "top_driver": "Google Organic",
+        "reason": "Top 3 drivers explain 103.5% of change across multiple segments."
+      },
+      {
+        "scenario": "scenario_N6_broad_decline",
+        "seed": 746182,
+        "confidence": "Medium",
+        "top_driver": "Google Organic",
+        "reason": "Top 3 drivers explain 102.8% of change across multiple segments."
+      },
+      {
+        "scenario": "scenario_N6_broad_decline",
+        "seed": 757615,
+        "confidence": "Medium",
+        "top_driver": "Google Organic",
+        "reason": "Top 3 drivers explain 101.9% of change across multiple segments."
+      },
+      {
+        "scenario": "scenario_N6_broad_decline",
+        "seed": 329746,
+        "confidence": "Medium",
+        "top_driver": "Google Organic",
+        "reason": "Top 3 drivers explain 102.2% of change across multiple segments."
+      }
+    ]
+  },
+  "metrics_by_set": {
+    "release": {
+      "wrong_high": {
+        "k": 0,
+        "n": 228,
+        "rate": 0.0,
+        "wilson_low": 0.0,
+        "wilson_high": 0.0166
+      },
+      "noise_false_alarm": {
+        "k": 0,
+        "n": 12,
+        "rate": 0.0,
+        "wilson_low": 0.0,
+        "wilson_high": 0.2425
+      },
+      "control_false_alarm": {
+        "k": 0,
+        "n": 24,
+        "rate": 0.0,
+        "wilson_low": 0.0,
+        "wilson_high": 0.138
+      },
+      "top1_ge20": {
+        "k": 108,
+        "n": 108,
+        "rate": 1.0,
+        "wilson_low": 0.9657,
+        "wilson_high": 1.0
+      },
+      "top3_ge10": {
+        "k": 120,
+        "n": 120,
+        "rate": 1.0,
+        "wilson_low": 0.969,
+        "wilson_high": 1.0
+      },
+      "controls_declined": {
+        "k": 24,
+        "n": 24,
+        "rate": 1.0,
+        "wilson_low": 0.862,
+        "wilson_high": 1.0
+      },
+      "high_precision": {
+        "k": 84,
+        "n": 84,
+        "rate": 1.0,
+        "wilson_low": 0.9563,
+        "wilson_high": 1.0
+      },
+      "medium_precision": {
+        "k": 0,
+        "n": 1,
+        "rate": 0.0,
+        "wilson_low": 0.0,
+        "wilson_high": 0.7935
+      },
+      "no_driver_declined": {
+        "k": 11,
+        "n": 12,
+        "rate": 0.9167,
+        "wilson_low": 0.6461,
+        "wilson_high": 0.9851
+      },
+      "no_driver_lists_nothing": {
+        "k": 0,
+        "n": 12,
+        "rate": 0.0,
+        "wilson_low": 0.0,
+        "wilson_high": 0.2425
+      }
+    },
+    "extra_dev": {
+      "wrong_high": {
+        "k": 0,
+        "n": 80,
+        "rate": 0.0,
+        "wilson_low": 0.0,
+        "wilson_high": 0.0458
+      },
+      "noise_false_alarm": {
+        "k": 0,
+        "n": 0,
+        "rate": null,
+        "wilson_low": 0.0,
+        "wilson_high": 0.0
+      },
+      "control_false_alarm": {
+        "k": 0,
+        "n": 0,
+        "rate": null,
+        "wilson_low": 0.0,
+        "wilson_high": 0.0
+      },
+      "top1_ge20": {
+        "k": 60,
+        "n": 60,
+        "rate": 1.0,
+        "wilson_low": 0.9398,
+        "wilson_high": 1.0
+      },
+      "top3_ge10": {
+        "k": 60,
+        "n": 60,
+        "rate": 1.0,
+        "wilson_low": 0.9398,
+        "wilson_high": 1.0
+      },
+      "controls_declined": {
+        "k": 0,
+        "n": 0,
+        "rate": null,
+        "wilson_low": 0.0,
+        "wilson_high": 0.0
+      },
+      "high_precision": {
+        "k": 0,
+        "n": 0,
+        "rate": null,
+        "wilson_low": 0.0,
+        "wilson_high": 0.0
+      },
+      "medium_precision": {
+        "k": 0,
+        "n": 7,
+        "rate": 0.0,
+        "wilson_low": 0.0,
+        "wilson_high": 0.3543
+      },
+      "no_driver_declined": {
+        "k": 13,
+        "n": 20,
+        "rate": 0.65,
+        "wilson_low": 0.4329,
+        "wilson_high": 0.8188
+      },
+      "no_driver_lists_nothing": {
+        "k": 0,
+        "n": 20,
+        "rate": 0.0,
+        "wilson_low": 0.0,
+        "wilson_high": 0.1611
+      }
+    },
+    "extra_fresh": {
+      "wrong_high": {
+        "k": 0,
+        "n": 120,
+        "rate": 0.0,
+        "wilson_low": 0.0,
+        "wilson_high": 0.031
+      },
+      "noise_false_alarm": {
+        "k": 0,
+        "n": 0,
+        "rate": null,
+        "wilson_low": 0.0,
+        "wilson_high": 0.0
+      },
+      "control_false_alarm": {
+        "k": 0,
+        "n": 0,
+        "rate": null,
+        "wilson_low": 0.0,
+        "wilson_high": 0.0
+      },
+      "top1_ge20": {
+        "k": 90,
+        "n": 90,
+        "rate": 1.0,
+        "wilson_low": 0.9591,
+        "wilson_high": 1.0
+      },
+      "top3_ge10": {
+        "k": 90,
+        "n": 90,
+        "rate": 1.0,
+        "wilson_low": 0.9591,
+        "wilson_high": 1.0
+      },
+      "controls_declined": {
+        "k": 0,
+        "n": 0,
+        "rate": null,
+        "wilson_low": 0.0,
+        "wilson_high": 0.0
+      },
+      "high_precision": {
+        "k": 0,
+        "n": 0,
+        "rate": null,
+        "wilson_low": 0.0,
+        "wilson_high": 0.0
+      },
+      "medium_precision": {
+        "k": 0,
+        "n": 11,
+        "rate": 0.0,
+        "wilson_low": 0.0,
+        "wilson_high": 0.2588
+      },
+      "no_driver_declined": {
+        "k": 19,
+        "n": 30,
+        "rate": 0.6333,
+        "wilson_low": 0.4551,
+        "wilson_high": 0.7813
+      },
+      "no_driver_lists_nothing": {
+        "k": 0,
+        "n": 30,
+        "rate": 0.0,
+        "wilson_low": 0.0,
+        "wilson_high": 0.1135
+      }
+    },
+    "noise_sweep": {
+      "wrong_high": {
+        "k": 0,
+        "n": 400,
+        "rate": 0.0,
+        "wilson_low": 0.0,
+        "wilson_high": 0.0095
+      },
+      "noise_false_alarm": {
+        "k": 0,
+        "n": 200,
+        "rate": 0.0,
+        "wilson_low": 0.0,
+        "wilson_high": 0.0188
+      },
+      "control_false_alarm": {
+        "k": 0,
+        "n": 400,
+        "rate": 0.0,
+        "wilson_low": 0.0,
+        "wilson_high": 0.0095
+      },
+      "top1_ge20": {
+        "k": 0,
+        "n": 0,
+        "rate": null,
+        "wilson_low": 0.0,
+        "wilson_high": 0.0
+      },
+      "top3_ge10": {
+        "k": 0,
+        "n": 0,
+        "rate": null,
+        "wilson_low": 0.0,
+        "wilson_high": 0.0
+      },
+      "controls_declined": {
+        "k": 400,
+        "n": 400,
+        "rate": 1.0,
+        "wilson_low": 0.9905,
+        "wilson_high": 1.0
+      },
+      "high_precision": {
+        "k": 0,
+        "n": 0,
+        "rate": null,
+        "wilson_low": 0.0,
+        "wilson_high": 0.0
+      },
+      "medium_precision": {
+        "k": 0,
+        "n": 0,
+        "rate": null,
+        "wilson_low": 0.0,
+        "wilson_high": 0.0
+      },
+      "no_driver_declined": {
+        "k": 0,
+        "n": 0,
+        "rate": null,
+        "wilson_low": 0.0,
+        "wilson_high": 0.0
+      },
+      "no_driver_lists_nothing": {
+        "k": 0,
+        "n": 0,
+        "rate": null,
+        "wilson_low": 0.0,
+        "wilson_high": 0.0
+      }
+    },
+    "effect_sweep": {
+      "wrong_high": {
+        "k": 0,
+        "n": 240,
+        "rate": 0.0,
+        "wilson_low": 0.0,
+        "wilson_high": 0.0158
+      },
+      "noise_false_alarm": {
+        "k": 0,
+        "n": 0,
+        "rate": null,
+        "wilson_low": 0.0,
+        "wilson_high": 0.0
+      },
+      "control_false_alarm": {
+        "k": 0,
+        "n": 0,
+        "rate": null,
+        "wilson_low": 0.0,
+        "wilson_high": 0.0
+      },
+      "top1_ge20": {
+        "k": 120,
+        "n": 120,
+        "rate": 1.0,
+        "wilson_low": 0.969,
+        "wilson_high": 1.0
+      },
+      "top3_ge10": {
+        "k": 180,
+        "n": 180,
+        "rate": 1.0,
+        "wilson_low": 0.9791,
+        "wilson_high": 1.0
+      },
+      "controls_declined": {
+        "k": 0,
+        "n": 0,
+        "rate": null,
+        "wilson_low": 0.0,
+        "wilson_high": 0.0
+      },
+      "high_precision": {
+        "k": 95,
+        "n": 95,
+        "rate": 1.0,
+        "wilson_low": 0.9611,
+        "wilson_high": 1.0
+      },
+      "medium_precision": {
+        "k": 0,
+        "n": 0,
+        "rate": null,
+        "wilson_low": 0.0,
+        "wilson_high": 0.0
+      },
+      "no_driver_declined": {
+        "k": 0,
+        "n": 0,
+        "rate": null,
+        "wilson_low": 0.0,
+        "wilson_high": 0.0
+      },
+      "no_driver_lists_nothing": {
+        "k": 0,
+        "n": 0,
+        "rate": null,
+        "wilson_low": 0.0,
+        "wilson_high": 0.0
+      }
+    }
+  },
+  "targets": [
+    {
+      "id": "T1",
+      "name": "Wrong High (upper 95% bound over all runs)",
+      "metric": "wrong_high",
+      "kind": "max_upper",
+      "value": 0.019,
+      "min_n": 200,
+      "observed": 0.0036,
+      "k": 0,
+      "n": 1068,
+      "status": "MET",
+      "met": true,
+      "needed_n": 0
+    },
+    {
+      "id": "T2",
+      "name": "Noise false alarms",
+      "metric": "noise_false_alarm",
+      "kind": "max",
+      "value": 0.02,
+      "observed": 0.0,
+      "k": 0,
+      "n": 212,
+      "status": "MET",
+      "met": true,
+      "needed_n": 0
+    },
+    {
+      "id": "T3",
+      "name": "Top-1 hit, planted effect >= 20%",
+      "metric": "top1_ge20",
+      "kind": "min",
+      "value": 0.95,
+      "observed": 1.0,
+      "k": 378,
+      "n": 378,
+      "status": "MET",
+      "met": true,
+      "needed_n": 0
+    },
+    {
+      "id": "T4",
+      "name": "Top-3 hit, planted effect >= 10%",
+      "metric": "top3_ge10",
+      "kind": "min",
+      "value": 0.95,
+      "observed": 1.0,
+      "k": 450,
+      "n": 450,
+      "status": "MET",
+      "met": true,
+      "needed_n": 0
+    },
+    {
+      "id": "T5",
+      "name": "Controls correctly declined",
+      "metric": "controls_declined",
+      "kind": "min",
+      "value": 1.0,
+      "observed": 1.0,
+      "k": 424,
+      "n": 424,
+      "status": "MET",
+      "met": true,
+      "needed_n": 0
+    },
+    {
+      "id": "T6",
+      "name": "High confidence right",
+      "metric": "high_precision",
+      "kind": "min",
+      "value": 0.99,
+      "observed": 1.0,
+      "k": 179,
+      "n": 179,
+      "status": "MET",
+      "met": true,
+      "needed_n": 0
+    },
+    {
+      "id": "T7",
+      "name": "Medium confidence right",
+      "metric": "medium_precision",
+      "kind": "min",
+      "value": 0.9,
+      "observed": 0.0,
+      "k": 0,
+      "n": 19,
+      "status": "NOT EVALUABLE",
+      "met": false,
+      "needed_n": 11
+    },
+    {
+      "id": "T8",
+      "name": "Broad decline declined (Low confidence)",
+      "metric": "no_driver_declined",
+      "kind": "min",
+      "value": 0.95,
+      "observed": 0.6935,
+      "k": 43,
+      "n": 62,
+      "status": "NOT MET",
+      "met": false,
+      "needed_n": 0
+    }
+  ],
+  "per_scenario": {
+    "scenario_1_category_drop_40pct": {
+      "kind": "cause",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "High": 12
+      },
+      "wrong_high": 0
+    },
+    "scenario_2_state_spike": {
+      "kind": "cause",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "High": 12
+      },
+      "wrong_high": 0
+    },
+    "scenario_3_discount_day": {
+      "kind": "cause",
+      "n": 62,
+      "top1": 62,
+      "top3": 62,
+      "confidence": {
+        "Low": 62
+      },
+      "wrong_high": 0
+    },
+    "scenario_4_tracking_break": {
+      "kind": "data_issue",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "Low": 12
+      },
+      "wrong_high": 0
+    },
+    "scenario_5_mix_shift": {
+      "kind": "cause",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "High": 12
+      },
+      "wrong_high": 0
+    },
+    "scenario_6_price_fall": {
+      "kind": "cause",
+      "n": 62,
+      "top1": 62,
+      "top3": 62,
+      "confidence": {
+        "Low": 62
+      },
+      "wrong_high": 0
+    },
+    "scenario_7_overlapping_causes": {
+      "kind": "cause",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "High": 12
+      },
+      "wrong_high": 0
+    },
+    "scenario_8_weekday_dip_control": {
+      "kind": "control",
+      "n": 212,
+      "top1": 212,
+      "top3": 212,
+      "confidence": {
+        "Low": 212
+      },
+      "wrong_high": 0
+    },
+    "scenario_9_partial_day": {
+      "kind": "data_issue",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "Low": 12
+      },
+      "wrong_high": 0
+    },
+    "scenario_10_noise_control": {
+      "kind": "control",
+      "n": 212,
+      "top1": 212,
+      "top3": 212,
+      "confidence": {
+        "Low": 212
+      },
+      "wrong_high": 0
+    },
+    "scenario_11_low_support_spike": {
+      "kind": "low_support",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "Low": 12
+      },
+      "wrong_high": 0
+    },
+    "scenario_12_offsetting_effects": {
+      "kind": "cause",
+      "n": 62,
+      "top1": 62,
+      "top3": 62,
+      "confidence": {
+        "Low": 62
+      },
+      "wrong_high": 0
+    },
+    "scenario_N1_small_effect": {
+      "kind": "cause",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "Low": 12
+      },
+      "wrong_high": 0
+    },
+    "scenario_N2_two_way_segment": {
+      "kind": "cause",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "High": 12
+      },
+      "wrong_high": 0
+    },
+    "scenario_N3_mix_versus_rate": {
+      "kind": "cause",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "High": 12
+      },
+      "wrong_high": 0
+    },
+    "scenario_N4_duplicate_load": {
+      "kind": "data_issue",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "Low": 12
+      },
+      "wrong_high": 0
+    },
+    "scenario_N5_null_spike": {
+      "kind": "data_issue",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "Low": 12
+      },
+      "wrong_high": 0
+    },
+    "scenario_N6_broad_decline": {
+      "kind": "no_single_driver",
+      "n": 62,
+      "top1": 43,
+      "top3": 43,
+      "confidence": {
+        "Low": 43,
+        "Medium": 19
+      },
+      "wrong_high": 0
+    },
+    "scenario_N7_new_segment": {
+      "kind": "cause",
+      "n": 12,
+      "top1": 12,
+      "top3": 12,
+      "confidence": {
+        "High": 12
+      },
+      "wrong_high": 0
+    },
+    "effect_sweep:scenario_1_category_drop_40pct@5pct": {
+      "kind": "cause",
+      "n": 20,
+      "top1": 20,
+      "top3": 20,
+      "confidence": {
+        "High": 8,
+        "Low": 12
+      },
+      "wrong_high": 0
+    },
+    "effect_sweep:scenario_1_category_drop_40pct@10pct": {
+      "kind": "cause",
+      "n": 20,
+      "top1": 20,
+      "top3": 20,
+      "confidence": {
+        "High": 20
+      },
+      "wrong_high": 0
+    },
+    "effect_sweep:scenario_1_category_drop_40pct@20pct": {
+      "kind": "cause",
+      "n": 20,
+      "top1": 20,
+      "top3": 20,
+      "confidence": {
+        "High": 20
+      },
+      "wrong_high": 0
+    },
+    "effect_sweep:scenario_1_category_drop_40pct@40pct": {
+      "kind": "cause",
+      "n": 20,
+      "top1": 20,
+      "top3": 20,
+      "confidence": {
+        "High": 20
+      },
+      "wrong_high": 0
+    },
+    "effect_sweep:scenario_2_state_spike@5pct": {
+      "kind": "cause",
+      "n": 20,
+      "top1": 20,
+      "top3": 20,
+      "confidence": {
+        "Low": 20
+      },
+      "wrong_high": 0
+    },
+    "effect_sweep:scenario_2_state_spike@10pct": {
+      "kind": "cause",
+      "n": 20,
+      "top1": 20,
+      "top3": 20,
+      "confidence": {
+        "Low": 20
+      },
+      "wrong_high": 0
+    },
+    "effect_sweep:scenario_2_state_spike@20pct": {
+      "kind": "cause",
+      "n": 20,
+      "top1": 20,
+      "top3": 20,
+      "confidence": {
+        "High": 7,
+        "Low": 13
+      },
+      "wrong_high": 0
+    },
+    "effect_sweep:scenario_2_state_spike@40pct": {
+      "kind": "cause",
+      "n": 20,
+      "top1": 20,
+      "top3": 20,
+      "confidence": {
+        "High": 20
+      },
+      "wrong_high": 0
+    },
+    "effect_sweep:scenario_6_price_fall@5pct": {
+      "kind": "cause",
+      "n": 20,
+      "top1": 20,
+      "top3": 20,
+      "confidence": {
+        "Low": 20
+      },
+      "wrong_high": 0
+    },
+    "effect_sweep:scenario_6_price_fall@10pct": {
+      "kind": "cause",
+      "n": 20,
+      "top1": 20,
+      "top3": 20,
+      "confidence": {
+        "Low": 20
+      },
+      "wrong_high": 0
+    },
+    "effect_sweep:scenario_6_price_fall@20pct": {
+      "kind": "cause",
+      "n": 20,
+      "top1": 20,
+      "top3": 20,
+      "confidence": {
+        "Low": 20
+      },
+      "wrong_high": 0
+    },
+    "effect_sweep:scenario_6_price_fall@40pct": {
+      "kind": "cause",
+      "n": 20,
+      "top1": 20,
+      "top3": 20,
+      "confidence": {
+        "Low": 20
+      },
+      "wrong_high": 0
+    }
+  }
+}

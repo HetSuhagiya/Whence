@@ -1,0 +1,17 @@
+id: olist_ordinary_week_march_2017
+source: olist
+recorded_name: "(b1) Ordinary Week 1 (March 2017)"
+metric: revenue
+window:
+  grain: week
+  start: "2017-03-13"
+  end: "2017-03-19"
+baseline:
+  start: "2017-03-06"
+  end: "2017-03-12"
+# Fill in after looking at the data. Either the string "none" (an analyst would expect
+# nothing unusual / no single cause) or a list of segment names expected among the top drivers.
+expected: null
+status: unlabelled
+notes: >-
+  unlabelled, awaiting the user's expectations. Ordinary March 2017 week; analyst expectation may well be 'nothing unusual'.
